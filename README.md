@@ -45,7 +45,7 @@ GoDevFlow объединяет управление документацией, 
 6. **Сопровождаемость** — модульная архитектура и документация API.
 7. **Совместимость** — поддержка интеграций с внешними сервисами.
 
-## Проверка API в Postman
+## Проверка API в Postma
 
 1. Нажмите **Import** и выберите `docs/backend/postman_collection.json` и `docs/backend/postman_environment.json`.
 2. Выберите окружение **GoDevFlow**. Задайте `baseUrl=http://localhost:8080`, `email`, `password` и `fullName`.

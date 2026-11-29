@@ -45,52 +45,10 @@ GoDevFlow объединяет управление документацией, 
 6. **Сопровождаемость** — модульная архитектура и документация API.
 7. **Совместимость** — поддержка интеграций с внешними сервисами.
 
-## Запуск backend
-
-Нужны Go 1.26+, PostgreSQL и пустая БД `godevflow`. Из корня проекта примените SQL от владельца БД (в `ADMIN_DATABASE_URL` укажите его строку подключения):
-
-```bash
-psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f db/schema.sql -f db/logic.sql
-psql "$ADMIN_DATABASE_URL" -v ON_ERROR_STOP=1 -1 -f db/data.sql
-```
-
-В этой БД создайте отдельные учётные записи API, заменив пароли:
-
-```sql
-CREATE ROLE gdf_control_local LOGIN PASSWORD 'replace-control-password' IN ROLE gdf_control;
-CREATE ROLE gdf_runtime_local LOGIN PASSWORD 'replace-runtime-password' IN ROLE gdf_runtime;
-```
-
-Перейдите в Go-модуль и создайте конфигурацию, если её ещё нет:
-
-```bash
-cd backend
-cp -n config/config.properties.example config/config.properties
-```
-
-В `config/config.properties` задайте `DATABASE_URL` для `gdf_control_local`, `RUNTIME_DATABASE_URL` для `gdf_runtime_local` и случайный `JWT_SECRET` (не менее 32 байт). Для новой установки один раз создайте ключ шифрования:
-
-```bash
-mkdir -p config/secrets
-(umask 077; set -C; openssl rand -hex 32 > config/secrets/integration.key)
-```
-
-Установите `INTEGRATION_SECRET_KEY_FILE=secrets/integration.key`: путь считается относительно файла конфигурации. Для существующей установки используйте прежний ключ. Запускать сервер нужно из `backend`, где находится `go.mod`:
-
-```bash
-go run ./cmd/server
-```
-
-Проверка: `GET http://localhost:8080/healthz` и `GET http://localhost:8080/readyz` должны вернуть `200`. Для фоновых заданий дополнительно нужны RabbitMQ и процесс `go run ./cmd/jobs` с отдельной конфигурацией роли `gdf_jobs`.
-
 ## Проверка API в Postman
 
-Все методы используют единый префикс `/api`: регистрация — `POST /api/auth/register`, вход — `POST /api/auth/login`, проекты — `GET /api/projects`. После обновления сервера повторно импортируйте коллекцию Postman.
-
 1. Нажмите **Import** и выберите `docs/backend/postman_collection.json` и `docs/backend/postman_environment.json`.
-2. Выберите окружение **GoDevFlow local**. Задайте `baseUrl=http://localhost:8080`, `email`, `password` и `fullName`.
-3. Выполните **System → Health / Readiness**, затем **Auth → Register personal** (новый аккаунт) или **Login**. Сохраните `token` в переменные окружения. После регистрации сохраните `workspace.id` в `workspaceId`; после входа выполните **Workspaces → List workspaces** и скопируйте `active_workspace_id` в `workspaceId`.
+2. Выберите окружение **GoDevFlow**. Задайте `baseUrl=http://localhost:8080`, `email`, `password` и `fullName`.
+3. Выполните **System → Health / Readiness**, затем **Auth → Register personal** (новый аккаунт) или **Login**. Скопируйте из ответа `token` и `workspace.id` в переменные `token` и `workspaceId`.
 4. Проверьте **Auth → Me**, затем **Projects and tasks → Create project**. Сохраните `id` проекта в `projectId`; после **Create task** сохраните `id` задачи в `taskId` и выполните **Get task**.
 5. Остальные запросы отправляйте через **Send**, предварительно заполняя нужные ID и параметры. Для пакетного прогона откройте **Run collection**, выберите подготовленные запросы и нажмите **Run**; сравните статусы и тела ответов со `swagger/api.yaml`.
-
-Коллекция содержит ручные запросы без тестовых скриптов и автоматического сохранения переменных. Runner отправляет запросы, но не проверяет результат автоматически; создание связанных записей выполняйте по шагам. Для интеграций, VM и фоновых заданий предварительно настройте соответствующие сервисы.

@@ -21,10 +21,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/uuid"
-	"github.com/lib/pq"
 	"godevflow/backend/internal/authz"
 	"godevflow/backend/internal/dto"
 	"godevflow/backend/internal/jobs"
@@ -35,6 +31,11 @@ import (
 	"godevflow/backend/internal/storage"
 	"godevflow/backend/internal/store"
 	"godevflow/backend/internal/usecase"
+
+	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
+	"github.com/lib/pq"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -93,7 +94,7 @@ func (api *API) router() http.Handler {
 				current = scoped
 			}
 
-			handler(current, w, r)
+			hlocalandler(current, w, r)
 		})))
 	}
 	routes.Any("/auth/*path", wrap(func(api *API, w http.ResponseWriter, r *http.Request) {

@@ -19,7 +19,7 @@ tags:
 security:
   - bearerAuth: []
 paths:
-  /api/frontend/workspaces:
+  /api/workspaces:
     get:
       tags:
         - Workspaces
@@ -85,7 +85,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/workspaces/{workspaceId}:
+  /api/workspaces/{workspaceId}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
     get:
@@ -138,7 +138,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/workspaces/{workspaceId}/select:
+  /api/workspaces/{workspaceId}/select:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
     post:
@@ -152,7 +152,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/workspaces/{workspaceId}/members:
+  /api/workspaces/{workspaceId}/members:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
     get:
@@ -166,7 +166,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/workspaces/{workspaceId}/members/{userId}:
+  /api/workspaces/{workspaceId}/members/{userId}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
       - name: userId
@@ -221,7 +221,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/workspaces/{workspaceId}/invites:
+  /api/workspaces/{workspaceId}/invites:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
     get:
@@ -262,7 +262,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/workspaces/{workspaceId}/invites/{inviteId}:
+  /api/workspaces/{workspaceId}/invites/{inviteId}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceId'
       - name: inviteId
@@ -282,7 +282,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/workspace-invites/accept:
+  /api/workspace-invites/accept:
     post:
       tags:
         - Workspaces
@@ -368,7 +368,7 @@ paths:
           description: OK
         '503':
           description: Сервис недоступен
-  /api/frontend/auth/login:
+  /api/auth/login:
     post:
       tags:
         - Auth
@@ -401,7 +401,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/auth/register:
+  /api/auth/register:
     post:
       tags:
         - Auth
@@ -434,7 +434,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/auth/me:
+  /api/auth/me:
     get:
       tags:
         - Auth
@@ -448,7 +448,7 @@ paths:
           description: OK
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/auth/logout:
+  /api/auth/logout:
     post:
       tags:
         - Auth
@@ -458,7 +458,7 @@ paths:
           description: Выполнено
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/auth/change-password:
+  /api/auth/change-password:
     post:
       tags:
         - Auth
@@ -482,7 +482,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/auth/forgot-password:
+  /api/auth/forgot-password:
     post:
       tags:
         - Auth
@@ -515,7 +515,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/auth/reset-password:
+  /api/auth/reset-password:
     post:
       tags:
         - Auth
@@ -546,7 +546,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/auth/invite/{token}:
+  /api/auth/invite/{token}:
     get:
       tags:
         - Auth
@@ -559,7 +559,7 @@ paths:
           description: OK
         '404':
           $ref: '#/components/responses/NotFound'
-  /api/frontend/auth/invite/{token}/accept:
+  /api/auth/invite/{token}/accept:
     post:
       tags:
         - Auth
@@ -586,7 +586,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
-  /api/frontend/{entity}:
+  /api/{entity}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
     get:
@@ -652,7 +652,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/{entity}/{id}:
+  /api/{entity}/{id}:
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
     get:
@@ -735,7 +735,7 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/frontend/{entity}/count:
+  /api/{entity}/count:
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
     get:
@@ -767,7 +767,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-  /api/frontend/profiles/{userId}:
+  /api/profiles/{userId}:
     parameters:
       - name: userId
         in: path
@@ -825,7 +825,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/files:
+  /api/files:
     post:
       tags:
         - Files
@@ -861,7 +861,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/files/{file}:
+  /api/files/{file}:
     get:
       tags:
         - Files
@@ -907,7 +907,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/notifications:
+  /api/notifications:
     get:
       tags:
         - Notifications
@@ -954,7 +954,7 @@ paths:
               $ref: '#/components/schemas/NotificationCreate'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/notifications/{id}:
+  /api/notifications/{id}:
     patch:
       tags:
         - Notifications
@@ -1020,7 +1020,7 @@ paths:
         - $ref: '#/components/parameters/Id'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/config/integrations:
+  /api/config/integrations:
     get:
       tags:
         - Integrations
@@ -1038,7 +1038,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/config/integrations/{provider}:
+  /api/config/integrations/{provider}:
     put:
       tags:
         - Integrations
@@ -1086,7 +1086,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/jobs:
+  /api/jobs:
     post:
       tags:
         - Jobs
@@ -1190,7 +1190,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Неверный формат
-  /api/frontend/jobs/{id}:
+  /api/jobs/{id}:
     get:
       tags:
         - Jobs
@@ -1212,7 +1212,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/records/{entity}/{id}:
+  /api/records/{entity}/{id}:
     post:
       tags:
         - Generic records
@@ -1266,7 +1266,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/integrations/{provider}/{action}:
+  /api/integrations/{provider}/{action}:
     post:
       tags:
         - Integrations
@@ -1323,7 +1323,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/webhooks/{provider}:
+  /api/webhooks/{provider}:
     post:
       tags:
         - Integrations
@@ -1404,7 +1404,7 @@ paths:
           description: Неверный формат
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-  /api/backend/virtual-machines/{id}/terminal-ticket:
+  /api/virtual-machines/{id}/terminal-ticket:
     post:
       summary: Получить токен терминала
       parameters:
@@ -1442,7 +1442,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
       tags:
         - Virtual machines
-  /api/backend/virtual-machines/{id}/terminal:
+  /api/virtual-machines/{id}/terminal:
     get:
       summary: Открыть терминал
       security: []
@@ -1476,7 +1476,7 @@ paths:
           description: Слишком много запросов
       tags:
         - Virtual machines
-  /api/backend/releases/{id}/quality-gate:
+  /api/releases/{id}/quality-gate:
     post:
       tags:
         - Releases
@@ -1500,7 +1500,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/releases/{id}/deploy:
+  /api/releases/{id}/deploy:
     post:
       tags:
         - Releases
@@ -1547,7 +1547,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/releases/{id}/rollback:
+  /api/releases/{id}/rollback:
     post:
       tags:
         - Releases
@@ -1606,7 +1606,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/releases/{id}/approve:
+  /api/releases/{id}/approve:
     post:
       tags:
         - Releases
@@ -1650,7 +1650,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/releases/{id}/deployment-status:
+  /api/releases/{id}/deployment-status:
     post:
       tags:
         - Releases
@@ -1701,7 +1701,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/releases/{id}/deployments:
+  /api/releases/{id}/deployments:
     get:
       tags:
         - Releases
@@ -1723,7 +1723,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/virtual-machines:
+  /api/virtual-machines:
     get:
       tags:
         - Virtual machines
@@ -1766,7 +1766,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/virtual-machines/{id}:
+  /api/virtual-machines/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
       - $ref: '#/components/parameters/WorkspaceContext'
@@ -1823,7 +1823,7 @@ paths:
           $ref: '#/components/responses/NotFound'
         '401':
           $ref: '#/components/responses/Unauthorized'
-  /api/backend/jobs/metrics:
+  /api/jobs/metrics:
     get:
       tags:
         - Jobs
@@ -1837,7 +1837,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/backend/virtual-machines/{id}/{action}:
+  /api/virtual-machines/{id}/{action}:
     post:
       tags:
         - Virtual machines
@@ -1877,7 +1877,7 @@ paths:
           description: Неверный формат
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/me/direction/{stream}:
+  /api/me/direction/{stream}:
     parameters:
       - name: stream
         in: path
@@ -1935,7 +1935,7 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-  /api/frontend/notifications/count:
+  /api/notifications/count:
     get:
       tags:
         - Notifications
@@ -1953,7 +1953,7 @@ paths:
           $ref: '#/components/responses/Forbidden'
     parameters:
       - $ref: '#/components/parameters/WorkspaceContext'
-  /api/frontend/virtual-machines/count:
+  /api/virtual-machines/count:
     get:
       tags:
         - Virtual machines

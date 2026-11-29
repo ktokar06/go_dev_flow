@@ -1,33 +1,22 @@
 FROM golang:1.27-alpine
 
-RUN apk add --no-cache openssh-client \
-    && addgroup -S app \
-    && adduser -S -G app -h /home/app app
-
 WORKDIR /app
-
-COPY go.mod go.sum ./
-RUN go mod download
 
 COPY . .
 
-RUN go build -o /godevflow-api ./cmd/server \
-	&& go build -o /godevflow-jobs ./cmd/jobs \
-	&& go build -o /godevflow-maintenance ./cmd/maintenance \
-	&& go build -o /godevflow-encrypt-integrations ./cmd/encrypt-integrations \
-	&& go build -o /godevflow-workspace-owner ./cmd/workspace-owner \
-    && mkdir -p /data/uploads /home/app/.ssh \
-    && chown -R app:app /data /home/app /app
+RUN apk add --no-cache ca-certificates openssh-client tzdata \
+    && adduser -D -u 10001 app \
+    && go build -o /usr/local/bin/ ./cmd/... \
+    && mkdir -p /app/config /app/logs /data/uploads /home/app/.ssh \
+    && chown -R app:app /app/logs /data /home/app \
+    && chmod 700 /home/app/.ssh
 
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod 755 /entrypoint.sh
-
-ENV CONFIG_FILE=/app/config/config.properties
-ENV UPLOAD_DIR=/data/uploads
+ENV CONFIG_FILE=/app/config/config.properties \
+    UPLOAD_DIR=/data/uploads \
+    HOST=0.0.0.0 \
+    SSH_KEY_FILE=/home/app/.ssh/id_ed25519 \
+    SSH_KNOWN_HOSTS_FILE=/home/app/.ssh/known_hosts
 
 USER app
 
-EXPOSE 8080
-
-ENTRYPOINT ["/entrypoint.sh"]
-CMD ["/godevflow-api"]
+CMD ["server"]

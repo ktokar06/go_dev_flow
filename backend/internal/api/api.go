@@ -84,9 +84,9 @@ func (api *API) router() http.Handler {
 	mux.Any("/healthz", gin.WrapF(api.health))
 	mux.Any("/readyz", gin.WrapF(api.ready))
 	limitedAuth := middleware.RateLimit(10, time.Minute, http.HandlerFunc(api.auth))
-	frontend := mux.Group("/api/frontend")
-	wrap := func(prefix string, handler func(*API, http.ResponseWriter, *http.Request)) gin.HandlerFunc {
-		return gin.WrapH(http.StripPrefix(prefix, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	routes := mux.Group("/api")
+	wrap := func(handler func(*API, http.ResponseWriter, *http.Request)) gin.HandlerFunc {
+		return gin.WrapH(http.StripPrefix("/api", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			current := api
 
 			if scoped, ok := r.Context().Value(workspaceAPIKey{}).(*API); ok {
@@ -96,10 +96,7 @@ func (api *API) router() http.Handler {
 			handler(current, w, r)
 		})))
 	}
-	front := func(handler func(*API, http.ResponseWriter, *http.Request)) gin.HandlerFunc {
-		return wrap("/api/frontend", handler)
-	}
-	frontend.Any("/auth/*path", front(func(api *API, w http.ResponseWriter, r *http.Request) {
+	routes.Any("/auth/*path", wrap(func(api *API, w http.ResponseWriter, r *http.Request) {
 
 		if r.URL.Path == "/auth/me" || r.URL.Path == "/auth/logout" {
 			api.auth(w, r)
@@ -112,30 +109,28 @@ func (api *API) router() http.Handler {
 		}
 		limitedAuth.ServeHTTP(w, r)
 	}))
-	frontend.Any("/profiles/*path", front((*API).profile))
-	frontend.Any("/jobs", front((*API).backgroundJobs))
-	frontend.Any("/jobs/*path", front((*API).backgroundJobs))
-	frontend.Any("/me/*path", front((*API).selfService))
-	frontend.Any("/notifications", front((*API).notifications))
-	frontend.Any("/notifications/*path", front((*API).notifications))
-	frontend.Any("/virtual-machines", front((*API).virtualMachines))
-	frontend.Any("/virtual-machines/*path", front((*API).virtualMachines))
-	frontend.Any("/files", front((*API).upload))
-	frontend.Any("/files/*path", front((*API).file))
-	frontend.Any("/:entity", front((*API).entity))
-	frontend.Any("/:entity/*path", front((*API).entity))
-	backend := mux.Group("/api/backend")
-	back := func(handler func(*API, http.ResponseWriter, *http.Request)) gin.HandlerFunc {
-		return wrap("/api/backend", handler)
-	}
-	backend.Any("/config/integrations", back((*API).integrations))
-	backend.Any("/jobs/metrics", back((*API).jobMetrics))
-	backend.Any("/config/integrations/*path", back((*API).integrations))
-	backend.Any("/records/*path", back((*API).backendRecord))
-	backend.Any("/integrations/*path", back((*API).integrationAction))
-	backend.Any("/webhooks/*path", back((*API).integrationWebhook))
-	backend.Any("/virtual-machines/*path", back((*API).virtualMachineAction))
-	backend.Any("/releases/*path", back((*API).releaseAction))
+	routes.Any("/profiles/*path", wrap((*API).profile))
+	routes.Any("/jobs", wrap((*API).backgroundJobs))
+	routes.Any("/jobs/metrics", wrap((*API).jobMetrics))
+	routes.Any("/jobs/:id", wrap((*API).backgroundJobs))
+	routes.Any("/me/*path", wrap((*API).selfService))
+	routes.Any("/notifications", wrap((*API).notifications))
+	routes.Any("/notifications/*path", wrap((*API).notifications))
+	routes.Any("/virtual-machines", wrap((*API).virtualMachines))
+	routes.Any("/virtual-machines/:id", wrap((*API).virtualMachines))
+	routes.Any("/virtual-machines/:id/:action", wrap((*API).virtualMachineAction))
+	routes.Any("/releases", wrap((*API).entity))
+	routes.Any("/releases/:id", wrap((*API).entity))
+	routes.Any("/releases/:id/:action", wrap((*API).releaseAction))
+	routes.Any("/files", wrap((*API).upload))
+	routes.Any("/files/*path", wrap((*API).file))
+	routes.Any("/:entity", wrap((*API).entity))
+	routes.Any("/:entity/*path", wrap((*API).entity))
+	routes.Any("/config/integrations", wrap((*API).integrations))
+	routes.Any("/config/integrations/*path", wrap((*API).integrations))
+	routes.Any("/records/*path", wrap((*API).backendRecord))
+	routes.Any("/integrations/*path", wrap((*API).integrationAction))
+	routes.Any("/webhooks/*path", wrap((*API).integrationWebhook))
 
 	return mux
 }

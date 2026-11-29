@@ -18,7 +18,7 @@ func SharedLimit(limiter *limits.Redis, next http.Handler) http.Handler {
 		}
 		allowed, err := limiter.Allow(r.Context(), "ip", clientIP(r), 600, time.Minute)
 
-		if err == nil && allowed && strings.HasPrefix(r.URL.Path, "/api/frontend/auth/") && r.URL.Path != "/api/frontend/auth/me" {
+		if err == nil && allowed && strings.HasPrefix(r.URL.Path, "/api/auth/") && r.URL.Path != "/api/auth/me" {
 			allowed, err = limiter.Allow(r.Context(), "auth-ip", clientIP(r), 30, time.Minute)
 		}
 

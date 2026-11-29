@@ -27,7 +27,7 @@ func (a *API) issueTerminalTicket(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 401, "unauthorized")
 		return
 	}
-	id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/backend/virtual-machines/"), "/terminal-ticket")
+	id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/virtual-machines/"), "/terminal-ticket")
 	if _, err := uuid.Parse(id); err != nil {
 		writeError(w, 400, "invalid VM")
 		return
@@ -89,7 +89,7 @@ func (a *API) consumeTerminalTicket(r *http.Request) bool {
 	if len(ticket) != 64 {
 		return false
 	}
-	id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/backend/virtual-machines/"), "/terminal")
+	id := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/api/virtual-machines/"), "/terminal")
 	if _, err := uuid.Parse(id); err != nil {
 		return false
 	}

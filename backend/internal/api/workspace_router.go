@@ -57,7 +57,7 @@ func workspacePolicy(base *authz.Policy, w store.Workspace) *authz.Policy {
 func (a *API) workspaceRouter(global http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
-		if strings.HasPrefix(path, "/api/backend/virtual-machines/") && strings.HasSuffix(path, "/terminal-ticket") {
+		if strings.HasPrefix(path, "/api/virtual-machines/") && strings.HasSuffix(path, "/terminal-ticket") {
 			a.issueTerminalTicket(w, r)
 			return
 		}
@@ -70,15 +70,15 @@ func (a *API) workspaceRouter(global http.Handler) http.Handler {
 			defer cancel()
 			r = r.WithContext(ctx)
 		}
-		if path == "/api/frontend/workspaces" || strings.HasPrefix(path, "/api/frontend/workspaces/") || path == "/api/frontend/workspace-invites/accept" {
+		if path == "/api/workspaces" || strings.HasPrefix(path, "/api/workspaces/") || path == "/api/workspace-invites/accept" {
 			a.workspaceEndpoints(w, r)
 			return
 		}
-		if strings.HasPrefix(path, "/api/frontend/auth/") || path == "/healthz" || path == "/readyz" {
+		if strings.HasPrefix(path, "/api/auth/") || path == "/healthz" || path == "/readyz" {
 			global.ServeHTTP(w, r)
 			return
 		}
-		if strings.HasPrefix(path, "/api/backend/webhooks/") {
+		if strings.HasPrefix(path, "/api/webhooks/") {
 			global.ServeHTTP(w, r)
 			return
 		}

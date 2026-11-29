@@ -39,7 +39,7 @@ func (a *API) workspaceEndpoints(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID := claimString(claims, "sub")
-	if r.URL.Path == "/api/frontend/workspace-invites/accept" {
+	if r.URL.Path == "/api/workspace-invites/accept" {
 		if r.Method != http.MethodPost {
 			w.Header().Set("Allow", "POST")
 			writeError(w, 405, "method not allowed")
@@ -60,7 +60,7 @@ func (a *API) workspaceEndpoints(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, workspace)
 		return
 	}
-	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/frontend/workspaces"), "/")
+	path := strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/workspaces"), "/")
 	if path == "" {
 		switch r.Method {
 		case http.MethodGet:

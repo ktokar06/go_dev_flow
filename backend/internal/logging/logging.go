@@ -83,7 +83,7 @@ func (w *responseWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 }
 
 func safePath(path string) string {
-	const prefix = "/api/frontend/auth/invite/"
+	const prefix = "/api/auth/invite/"
 
 	if strings.HasPrefix(path, prefix) {
 		parts := strings.SplitN(strings.TrimPrefix(path, prefix), "/", 2)

@@ -122,7 +122,7 @@ func (a *API) backgroundJobs(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	w.Header().Set("Location", "/api/frontend/jobs/"+job.ID)
+	w.Header().Set("Location", "/api/jobs/"+job.ID)
 	writeJSON(w, http.StatusAccepted, job)
 }
 

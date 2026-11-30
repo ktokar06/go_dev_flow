@@ -2,7 +2,7 @@
 
 GoDevFlow — внутренняя SDLC-платформа для управления проектами, задачами, качеством, релизами, интеграциями и виртуальными машинами.
 
-![Главная страница](docs/screenshots/homepage.jpeg)
+<img width="3200" height="4000" alt="ccbacff0-7148-43c7-80c5-7b46eb086398" src="https://github.com/user-attachments/assets/e160f328-b80e-4bda-a05d-0f0c0707cba7" />
 
 ## Краткое описание
 

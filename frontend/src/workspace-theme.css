@@ -1,0 +1,1357 @@
+html.jira {
+	--ds-text: #292a2e;
+	--ds-text-subtle: #505258;
+	--ds-text-subtlest: #6b6e76;
+	--ds-link: #242424;
+	--ds-text-danger: #ae2e24;
+	--ds-text-success: #4c6b1f;
+	--ds-text-warning: #9e4c00;
+	--ds-text-information: #172b4d;
+	--ds-text-discovery: #803fa5;
+	--ds-surface: #ffffff;
+	--ds-surface-sunken: #f6f6f5;
+	--ds-bg-neutral: #0515240f;
+	--ds-bg-neutral-hovered: #0b120e24;
+	--ds-bg-selected: #eaeae8;
+	--ds-bg-selected-hovered: #e4e5e8;
+	--ds-brand: #242424;
+	--ds-brand-hovered: #111111;
+	--ds-bg-success: #efffd6;
+	--ds-bg-danger: #ffeceb;
+	--ds-bg-warning: #fff5db;
+	--ds-bg-information: #f1f2f4;
+	--ds-bg-discovery: #f8eefe;
+	--ds-border: #0b120e24;
+	--ds-border-input: #8c8f97;
+	--ds-border-focused: #242424;
+	--ds-border-bold: #7d818a;
+	--ds-shadow-raised: 0px 1px 1px #1e1f2140, 0px 0px 1px #1e1f214f;
+	--ds-shadow-overlay: 0px 8px 12px #1e1f2126, 0px 0px 1px #1e1f214f;
+	--ds-icon-success: #6a9a23;
+	--ds-icon-warning: #e06c00;
+	--ds-icon-danger: #c9372c;
+	--background: 0 0% 100%;
+	--foreground: 228 6% 17%;
+	--card: 0 0% 100%;
+	--card-foreground: 228 6% 17%;
+	--popover: 0 0% 100%;
+	--popover-foreground: 228 6% 17%;
+	--primary: 0 0% 14%;
+	--primary-foreground: 0 0% 100%;
+	--secondary: 210 20% 96%;
+	--secondary-foreground: 228 6% 17%;
+	--muted: 210 20% 96%;
+	--muted-foreground: 225 5% 33%;
+	--accent: 0 0% 14%;
+	--accent-foreground: 0 0% 100%;
+	--destructive: 4 64% 48%;
+	--border: 220 8% 86%;
+	--input: 225 4% 57%;
+	--ring: 0 0% 25%;
+	--radius: 0.375rem;
+	--font-heading: var(--font-body);
+	--font-display: var(--font-body);
+	--hairline: var(--ds-border);
+	--line: var(--ds-border);
+	--line-strong: var(--ds-border);
+	--ink: var(--ds-text);
+	--slate: var(--ds-text-subtle);
+	--ok: var(--ds-text-success);
+	--ok-bg: var(--ds-bg-success);
+	--warn: var(--ds-text-warning);
+	--warn-bg: var(--ds-bg-warning);
+	--risk: var(--ds-text-danger);
+	--risk-bg: var(--ds-bg-danger);
+	--info: var(--ds-text-information);
+	--info-bg: var(--ds-bg-information);
+	--radius-card: 8px;
+	--radius-float: 8px;
+	--shadow-float: var(--ds-shadow-overlay);
+	--sidebar-w: 240px;
+	--topbar-h: 48px;
+	color-scheme: light;
+}
+
+html.jira body {
+	background: var(--ds-surface);
+	color: var(--ds-text);
+	font-family:
+		"Inter",
+		ui-sans-serif,
+		-apple-system,
+		BlinkMacSystemFont,
+		"Segoe UI",
+		sans-serif;
+	font-size: 14px;
+	line-height: 20px;
+	letter-spacing: 0;
+}
+html.jira :is(h1, h2, h3, h4) {
+	font-family: inherit !important;
+	color: var(--ds-text);
+	letter-spacing: -0.01em;
+}
+html.jira main h1 {
+	font-size: 24px !important;
+	line-height: 28px !important;
+	font-weight: 650 !important;
+}
+html.jira main h2 {
+	font-size: 16px;
+	line-height: 20px;
+	font-weight: 650;
+}
+html.jira main h3 {
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 650;
+}
+html.jira main .panel :is(h2, h3) {
+	font-size: 16px !important;
+	line-height: 20px !important;
+	font-weight: 650 !important;
+}
+html.jira main .text-muted-foreground {
+	color: var(--ds-text-subtle) !important;
+}
+html.jira main p {
+	line-height: 20px;
+}
+html.jira ::selection {
+	background: var(--ds-bg-selected-hovered);
+}
+html.jira .num {
+	font-family: "Inter", ui-sans-serif, sans-serif;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0;
+}
+html.jira :focus-visible {
+	outline: 2px solid var(--ds-border-focused) !important;
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+html.jira .eyebrow {
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--ds-text-subtlest);
+}
+html.jira
+	main
+	:is(.bg-card, .bg-white, .bg-background, [class*="bg-card/"], [class*="bg-white/"]):not(#_) {
+	background-color: var(--ds-surface) !important;
+}
+html.jira
+	main
+	:is(.bg-muted, .bg-secondary, [class^="bg-muted/"], [class*=" bg-muted/"]):not(
+		[class^="bg-muted/1"]
+	):not([class*=" bg-muted/1"]):not([class^="bg-muted/2"]):not([class*=" bg-muted/2"]):not(
+		[class^="bg-muted/3"]
+	):not([class*=" bg-muted/3"]):not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+}
+html.jira
+	main
+	:is(
+		[class^="bg-muted/1"],
+		[class*=" bg-muted/1"],
+		[class^="bg-muted/2"],
+		[class*=" bg-muted/2"],
+		[class^="bg-muted/3"],
+		[class*=" bg-muted/3"]
+	):not(#_) {
+	background-color: var(--ds-surface-sunken) !important;
+}
+html.jira main :is([class*="hover:bg-muted"], [class*="hover:bg-secondary"]):hover:not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+}
+html.jira :is(a, button, .hover-line):not(#_) {
+	background-image: none !important;
+	text-decoration: none;
+	opacity: 1;
+}
+html.jira :is(a, button):not(#_):hover {
+	opacity: 1 !important;
+	background-size: auto !important;
+}
+html.jira button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(#_) {
+	text-decoration-line: none !important;
+}
+html.jira :is(a, button) svg,
+html.jira .pf-icon {
+	transition: transform 0.2s var(--ease-out-soft);
+}
+html.jira main a:not([class]):not(#_),
+html.jira main a.jira-link:not(#_),
+html.jira main a.jira-key:not(#_) {
+	color: var(--ds-link) !important;
+}
+html.jira main a:not([class]):hover,
+html.jira main a.jira-link:hover,
+html.jira main a.jira-key:hover {
+	text-decoration: underline !important;
+}
+html.jira
+	:is(
+		.border,
+		.border-t,
+		.border-b,
+		.border-l,
+		.border-r,
+		[class*="border-border"],
+		[class*="border-input"]
+	):not(#_):not(#_) {
+	border-color: var(--ds-border) !important;
+}
+html.jira .border:not(#_):not(#_) {
+	border-width: 1px !important;
+	border-style: solid;
+}
+html.jira .border-t:not(#_):not(#_) {
+	border-top-width: 1px !important;
+}
+html.jira .border-b:not(#_):not(#_) {
+	border-bottom-width: 1px !important;
+}
+html.jira .border-l:not(#_):not(#_) {
+	border-left-width: 1px !important;
+}
+html.jira .border-r:not(#_):not(#_) {
+	border-right-width: 1px !important;
+}
+html.jira .border-dashed:not(#_):not(#_) {
+	border-style: dashed !important;
+}
+html.jira .divide-y > * + *:not(#_) {
+	border-top: 1px solid var(--ds-border) !important;
+}
+html.jira .divide-x > * + *:not(#_) {
+	border-left: 1px solid var(--ds-border) !important;
+}
+html.jira
+	:is(button, a, [role="button"]):is(
+		[class~="bg-foreground"],
+		[class~="bg-primary"],
+		[class~="bg-black"],
+		[type="submit"]
+	):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(.place-items-center):not(
+		#_
+	):not(#_) {
+	background-color: var(--ds-brand, #111111) !important;
+	color: #fff !important;
+	border-radius: 4px !important;
+	font-weight: 500 !important;
+	padding-left: 12px;
+	padding-right: 12px;
+}
+html.jira
+	:is(button, a, [role="button"]):is(
+		[class~="bg-foreground"],
+		[class~="bg-primary"],
+		[class~="bg-black"],
+		[type="submit"]
+	):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(.place-items-center):not(
+		#_
+	):not(#_):hover:not(:disabled) {
+	background-color: var(--ds-brand-hovered, #000000) !important;
+}
+html.jira :is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+	color: var(--ds-text-subtlest) !important;
+	opacity: 1;
+	cursor: not-allowed;
+}
+
+.ds-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 4px !important;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+	white-space: nowrap;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+.ds-btn svg {
+	width: 16px;
+	height: 16px;
+}
+.ds-btn-primary:not(#_):not(#_) {
+	background-color: var(--ds-brand, #111111) !important;
+	color: #fff !important;
+}
+.ds-btn-primary:not(#_):not(#_):hover:not(:disabled) {
+	background-color: var(--ds-brand-hovered, #000000) !important;
+}
+.ds-btn-default:not(#_):not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+	color: var(--ds-text) !important;
+}
+.ds-btn-default:not(#_):not(#_):hover:not(:disabled),
+.ds-btn-default[data-state="open"]:not(#_):not(#_) {
+	background-color: var(--ds-bg-neutral-hovered) !important;
+}
+.ds-btn-subtle:not(#_):not(#_) {
+	background-color: transparent !important;
+	color: var(--ds-text-subtle) !important;
+}
+.ds-btn-subtle:not(#_):not(#_):hover:not(:disabled),
+.ds-btn-subtle[data-state="open"]:not(#_):not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+	color: var(--ds-text) !important;
+}
+.ds-btn-danger:not(#_):not(#_) {
+	background-color: var(--ds-icon-danger) !important;
+	color: #fff !important;
+}
+.ds-btn-selected:not(#_):not(#_),
+.ds-btn[aria-pressed="true"]:not(#_):not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+	color: var(--ds-link) !important;
+}
+.ds-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.ds-icon-btn {
+	width: 32px;
+	padding: 0;
+}
+html.jira
+	:is(
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+				.gdf-bare
+			),
+		select,
+		textarea
+	):not(#_):not(#_) {
+	background-color: var(--ds-surface) !important;
+	border: 1px solid var(--ds-border-input) !important;
+	border-radius: 4px !important;
+	min-height: 32px;
+	padding-left: 8px !important;
+	padding-right: 8px !important;
+	font-size: 14px;
+	color: var(--ds-text);
+	box-shadow: none !important;
+}
+html.jira
+	:is(
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+				.gdf-bare
+			),
+		select,
+		textarea
+	):not(#_):not(#_):hover {
+	background-color: #f8f8f8 !important;
+}
+html.jira
+	:is(
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+				.gdf-bare
+			),
+		select,
+		textarea
+	):not(#_):not(#_):focus {
+	background-color: var(--ds-surface) !important;
+	border-color: var(--ds-border-focused) !important;
+	box-shadow: inset 0 0 0 1px var(--ds-border-focused) !important;
+	outline: none !important;
+}
+html.jira select.workspace-switcher:not(#_):not(#_):not(#_) {
+	border: 0 !important;
+	box-shadow: none !important;
+}
+html.jira select.workspace-switcher:focus-visible:not(#_):not(#_):not(#_) {
+	outline: 2px solid var(--ds-border-focused) !important;
+	outline-offset: 3px;
+}
+html.jira :is(input, select, textarea)[aria-invalid="true"]:not(#_):not(#_) {
+	border-color: var(--ds-icon-danger) !important;
+	box-shadow: inset 0 0 0 1px var(--ds-icon-danger) !important;
+}
+html.jira input::placeholder,
+html.jira textarea::placeholder {
+	color: var(--ds-text-subtlest);
+}
+html.jira input[type="checkbox"],
+html.jira input[type="radio"] {
+	accent-color: var(--ds-brand);
+}
+html.jira .gdf-field-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ds-text-subtle);
+	margin-bottom: 4px;
+}
+html.jira .gdf-field-hint {
+	font-size: 12px;
+	color: var(--ds-text-subtlest);
+	margin-top: 4px;
+}
+html.jira .gdf-field-hint.is-error {
+	color: var(--ds-text-danger);
+}
+html.jira .gdf-error-text {
+	color: var(--ds-text-danger);
+}
+html.jira .gdf-ok-text {
+	color: var(--ds-text-success);
+}
+html.jira .search-field:not(#_):not(#_) {
+	border: 1px solid var(--ds-border-input) !important;
+	border-radius: 6px !important;
+	background: var(--ds-surface) !important;
+	height: 32px;
+}
+html.jira .search-field:focus-within:not(#_):not(#_) {
+	border-color: var(--ds-border-focused) !important;
+	box-shadow: inset 0 0 0 1px var(--ds-border-focused) !important;
+}
+html.jira .search-field input:not(#_):not(#_):not(#_) {
+	border: 0 !important;
+	box-shadow: none !important;
+	padding: 0 !important;
+	min-height: 0;
+	background: transparent !important;
+}
+html.jira :is(.panel, .panel-quiet, .gdf-frame):not(#_):not(#_) {
+	background: transparent !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+	padding: 12px 0 !important;
+}
+html.jira .panel.overflow-hidden:not(#_):not(#_),
+html.jira .gdf-frame.gdf-frame-flush:not(#_):not(#_) {
+	padding: 0 !important;
+}
+html.jira .panel.overflow-hidden > * {
+	padding-left: 16px;
+	padding-right: 16px;
+}
+html.jira :is(.panel, .gdf-frame) :is(.panel, .gdf-frame):not(#_):not(#_):not(#_) {
+	border: 0 !important;
+	padding: 0 !important;
+}
+html.jira .gdf-frame > .gdf-frame-head:not(#_):not(#_) {
+	margin: 0 !important;
+	padding: 0 0 12px !important;
+	border-bottom: 0 !important;
+}
+html.jira .gdf-frame-grid > * + *:not(#_) {
+	border-color: var(--ds-border) !important;
+}
+html.jira .gdf-outline:not(#_) {
+	border: 1px solid var(--ds-border) !important;
+	border-radius: 8px !important;
+}
+html.jira .gdf-outline-b:not(#_) {
+	border-bottom: 1px solid var(--ds-border) !important;
+}
+html.jira main [class*="rounded-xl"]:not(#_),
+html.jira main [class*="rounded-2xl"]:not(#_) {
+	border-radius: 8px !important;
+}
+html.jira
+	:is([role="dialog"], [role="menu"], [role="listbox"], .app-popup, .app-toast):not(#_):not(#_) {
+	background-color: var(--ds-surface) !important;
+	border-radius: 8px !important;
+	box-shadow: var(--ds-shadow-overlay) !important;
+}
+html.jira
+	:is([role="dialog"], .app-popup)
+	:is([role="menu"], [role="listbox"]):not(#_):not(#_):not(#_) {
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+html.jira [role="dialog"].app-drawer:not(#_):not(#_) {
+	border-radius: 0 !important;
+}
+html.jira
+	:is(
+		.fixed.inset-0[class*="bg-black"],
+		.fixed.inset-0[class*="bg-foreground"],
+		.app-drawer-overlay
+	):not(#_):not(#_) {
+	background-color: #050c1f75 !important;
+}
+html.jira [role="dialog"] h2:not(#_) {
+	font-size: 20px !important;
+	line-height: 24px !important;
+	font-weight: 650 !important;
+}
+html.jira .gdf-menu-item:not(#_) {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	border-radius: 4px !important;
+	padding: 6px 8px;
+	font-size: 14px;
+	line-height: 20px;
+	color: var(--ds-text);
+	cursor: pointer;
+	outline: none;
+}
+html.jira .gdf-menu-item > svg {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+	color: var(--ds-text-subtle);
+}
+html.jira .gdf-menu-item[data-highlighted]:not(#_),
+html.jira .gdf-menu-item:focus-visible:not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+	outline: none !important;
+}
+html.jira .gdf-menu-item[data-state="checked"]:not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+	color: var(--ds-link);
+}
+html.jira .gdf-menu-item[data-state="checked"]::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 0;
+	bottom: 0;
+	width: 2px;
+	background: var(--ds-brand);
+}
+html.jira .gdf-menu-item {
+	position: relative;
+}
+html.jira [role="menu"]:not(#_):not(#_),
+html.jira .app-popup:not(#_):not(#_) {
+	padding: 4px 0 !important;
+}
+html.jira .gdf-topbar-menu[role="menu"]:not(#_):not(#_) {
+	padding: 4px !important;
+	max-width: calc(100vw - 16px);
+	max-height: calc(100dvh - 24px);
+	overflow-y: auto;
+	border: 1px solid var(--ds-border);
+	outline: none !important;
+}
+html.jira .gdf-profile-identity {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px;
+	margin-bottom: 4px;
+	border-radius: 5px;
+	background: var(--ds-surface-sunken);
+}
+html.jira .gdf-profile-identity .ds-avatar {
+	width: 32px;
+	height: 32px;
+	flex-shrink: 0;
+	font-size: 12px;
+}
+html.jira .gdf-profile-trigger:not(#_) {
+	border-radius: 50% !important;
+}
+html.jira :is(.gdf-profile-trigger, .gdf-profile-identity) .ds-avatar {
+	background: var(--ds-bg-neutral-hovered);
+	color: var(--ds-text);
+}
+html.jira
+	:is(.chip, .chip-ok, .chip-warn, .chip-risk, .chip-info, .chip-idle, .chip-neutral):not(#_):not(
+		#_
+	) {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: 20px;
+	padding: 0 4px !important;
+	border-radius: 3px !important;
+	font-size: 11px !important;
+	font-weight: 700 !important;
+	line-height: 16px;
+	text-transform: uppercase;
+	letter-spacing: 0;
+	white-space: nowrap;
+}
+html.jira .chip-ok:not(#_):not(#_) {
+	background: #dcfff1 !important;
+	color: #216e4e !important;
+}
+html.jira .chip-warn:not(#_):not(#_) {
+	background: #fff7d6 !important;
+	color: #7f5f01 !important;
+}
+html.jira .chip-risk:not(#_):not(#_) {
+	background: #ffeceb !important;
+	color: #ae2e24 !important;
+}
+html.jira .chip-info:not(#_):not(#_) {
+	background: #f1f2f4 !important;
+	color: #292a2e !important;
+}
+html.jira :is(.chip-idle, .chip-neutral):not(#_):not(#_) {
+	background: #0515240f !important;
+	color: #505258 !important;
+}
+html.jira .chip:not([class*="chip-"]):not(#_):not(#_) {
+	background: #0515240f;
+	color: #505258;
+}
+html.jira .status-success {
+	background: var(--ds-icon-success) !important;
+}
+html.jira .status-warning {
+	background: var(--ds-icon-warning) !important;
+}
+html.jira .status-danger {
+	background: var(--ds-icon-danger) !important;
+}
+html.jira .status-info {
+	background: var(--ds-brand) !important;
+}
+html.jira :is(.status-neutral, .status-idle, .status-violet) {
+	background: var(--ds-border-bold) !important;
+}
+html.jira .status-success-text {
+	color: var(--ds-text-success) !important;
+}
+html.jira .status-warning-text {
+	color: var(--ds-text-warning) !important;
+}
+html.jira .status-danger-text {
+	color: var(--ds-text-danger) !important;
+}
+html.jira .status-info-text {
+	color: var(--ds-text-information) !important;
+}
+html.jira :is(.status-neutral-text, .status-idle-text, .status-violet-text) {
+	color: var(--ds-text-subtle) !important;
+}
+html.jira main .jira-tabs:not(#_):not(#_) {
+	border-bottom: 2px solid var(--ds-border) !important;
+	gap: 0;
+}
+html.jira main .jira-tab:not(#_):not(#_) {
+	height: 40px;
+	padding: 0 8px !important;
+	margin-bottom: -2px;
+	border-radius: 4px 4px 0 0 !important;
+	color: var(--ds-text-subtle);
+	font-weight: 500 !important;
+}
+html.jira main .jira-tab:hover:not(#_):not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+	color: var(--ds-text);
+}
+html.jira main .jira-tab.is-active:not(#_):not(#_) {
+	color: var(--ds-link) !important;
+}
+
+html.jira main .jira-tab.is-active::after {
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	border-radius: 0;
+	background: var(--ds-brand);
+}
+html.jira .jira-table-wrap:not(#_) {
+	border: 1px solid var(--ds-border) !important;
+	border-radius: 8px !important;
+}
+html.jira .jira-tr + .jira-tr:not(#_) {
+	border-top: 1px solid var(--ds-border) !important;
+}
+html.jira .jira-th + .jira-th:not(#_),
+html.jira .jira-td + .jira-td:not(#_) {
+	border-left: 1px solid var(--ds-border) !important;
+}
+html.jira .jira-th,
+html.jira .jira-td {
+	min-height: 40px;
+	padding: 0 8px;
+}
+html.jira .jira-thead:not(#_) {
+	background: var(--ds-surface) !important;
+}
+html.jira .jira-th {
+	font-size: 12px;
+	font-weight: 650;
+	color: var(--ds-text-subtle);
+}
+html.jira .jira-tr:not(.jira-thead):hover:not(#_) {
+	background-color: #f8f8f8 !important;
+}
+html.jira .jira-tr:not(.jira-thead):hover .jira-td-title:not(#_) {
+	background-color: #f8f8f8 !important;
+}
+html.jira .jira-tr.is-selected:not(#_),
+html.jira .jira-tr.is-selected .jira-td-title:not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+}
+html.jira .jira-key:not(#_):not(#_) {
+	color: var(--ds-link) !important;
+	font-weight: 500;
+}
+html.jira .jira-tfoot:not(#_) {
+	border-top: 1px solid var(--ds-border) !important;
+}
+html.jira .jira-bulk:not(#_) {
+	background: var(--ds-bg-selected) !important;
+	border: 1px solid var(--ds-bg-selected-hovered) !important;
+	border-radius: 6px !important;
+}
+html.jira .jira-filter-btn:not(#_):not(#_) {
+	height: 32px;
+	padding: 0 12px;
+	border: 0 !important;
+	border-radius: 4px !important;
+	background: var(--ds-bg-neutral) !important;
+	color: var(--ds-text) !important;
+	font-weight: 500;
+}
+html.jira label.jira-filter-btn:not(#_):not(#_) {
+	background: var(--ds-surface) !important;
+	border: 1px solid var(--ds-border-input) !important;
+	padding: 0 8px;
+}
+html.jira label.jira-filter-btn:focus-within:not(#_):not(#_) {
+	border-color: var(--ds-border-focused) !important;
+	box-shadow: inset 0 0 0 1px var(--ds-border-focused);
+}
+html.jira .jira-filter-btn:hover:not(#_):not(#_),
+html.jira .jira-filter-btn[data-state="open"]:not(#_):not(#_) {
+	background: var(--ds-bg-neutral-hovered) !important;
+}
+html.jira .jira-filter-btn[data-active="true"]:not(#_):not(#_) {
+	background: var(--ds-bg-selected) !important;
+	color: var(--ds-link) !important;
+}
+html.jira .jira-cell-trigger:hover:not(:disabled):not(#_),
+html.jira .jira-cell-trigger[data-state="open"]:not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+}
+html.jira main .jira-column:not(#_):not(#_) {
+	background-color: var(--ds-surface-sunken) !important;
+	border: 0 !important;
+	border-radius: 6px !important;
+}
+html.jira main .jira-column[data-dragging-over="true"]:not(#_):not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+}
+html.jira main .jira-card:not(#_):not(#_) {
+	background: var(--ds-surface) !important;
+	border: 0 !important;
+	border-radius: 4px !important;
+	box-shadow: var(--ds-shadow-raised) !important;
+}
+html.jira main .jira-card:hover:not(#_):not(#_) {
+	background: #f8f8f8 !important;
+}
+html.jira main :is(.jira-section, .jira-rows):not(#_):not(#_) {
+	background: var(--ds-surface) !important;
+	border: 1px solid var(--ds-border) !important;
+	border-radius: 6px !important;
+}
+html.jira main .jira-section:not(#_):not(#_) {
+	background: var(--ds-surface-sunken) !important;
+}
+html.jira .gdf-skeleton {
+	background: linear-gradient(90deg, #0515240f 25%, #0b120e1a 50%, #0515240f 75%);
+	background-size: 200% 100%;
+	border-radius: 4px;
+}
+html.jira .gdf-icon-btn:not(#_) {
+	width: 32px;
+	height: 32px;
+	border-radius: 4px !important;
+	color: var(--ds-text-subtle);
+}
+html.jira .gdf-icon-btn:hover:not(#_),
+html.jira .gdf-icon-btn[data-state="open"]:not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+	color: var(--ds-text);
+}
+html.jira .skip-link {
+	border-radius: 4px !important;
+	background: var(--ds-brand) !important;
+	color: #fff !important;
+}
+html.jira main [class*="font-heading"] {
+	font-family: inherit !important;
+}
+html.jira .ds-sidebar:not(#_):not(#_) {
+	background: var(--ds-surface-sunken) !important;
+	border-right: 0 !important;
+}
+html.jira .ds-nav-group:not(#_) {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	gap: 4px;
+	min-height: 36px;
+	padding: 0 4px;
+	border-radius: 4px !important;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--ds-text-subtlest);
+}
+html.jira .ds-nav-group:hover:not(#_) {
+	background: var(--ds-bg-neutral) !important;
+	color: var(--ds-text-subtle);
+}
+html.jira .ds-nav-item:not(#_):not(#_) {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	padding: 6px 8px;
+	border-radius: 4px !important;
+	font-size: 14px;
+	color: var(--ds-text-subtle) !important;
+}
+html.jira .ds-nav-item:hover:not(#_):not(#_) {
+	background: var(--ds-bg-neutral) !important;
+	color: var(--ds-text) !important;
+}
+html.jira .ds-nav-item.is-active:not(#_):not(#_) {
+	background: var(--ds-bg-selected) !important;
+	color: var(--ds-link) !important;
+	font-weight: 500;
+}
+html.jira .ds-nav-item.is-active::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 6px;
+	bottom: 6px;
+	width: 2px;
+	border-radius: 2px;
+	background: var(--ds-brand);
+}
+html.jira .ds-nav-item:hover svg {
+	transform: none;
+}
+html.jira .app-topbar:not(#_):not(#_) {
+	min-height: 48px;
+	background: var(--ds-surface) !important;
+	border-bottom: 0 !important;
+}
+html.jira .ds-wordmark {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 16px;
+	font-weight: 650;
+	color: var(--ds-text);
+}
+html.jira .ds-logo {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 4px;
+	background: var(--ds-brand);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 700;
+}
+html.jira .ds-main {
+	background: var(--ds-surface);
+}
+html.jira .overview-minimal {
+	max-width: 1120px;
+	margin-inline: auto;
+}
+html.jira .ds-app :is(a, button, summary, input, select, [tabindex]):focus-visible {
+	outline: 2px solid var(--ds-border-focused);
+	outline-offset: 3px;
+}
+html.jira .app-topbar .gdf-icon-btn:not(#_):not(#_) {
+	width: 40px;
+	height: 40px;
+}
+html.jira .settings-page .jira-tab:not(#_):not(#_) {
+	min-height: 44px;
+}
+html.jira .settings-page .ds-btn:not(#_):not(#_) {
+	min-height: 44px;
+}
+html.jira .settings-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	min-height: 44px;
+	cursor: pointer;
+}
+html.jira .settings-theme-option {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	cursor: pointer;
+	color: var(--ds-text-subtle);
+}
+html.jira .settings-theme-option:has(input:checked) {
+	color: var(--ds-link);
+	font-weight: 600;
+}
+html.jira .workspace-row[data-active="true"] {
+	background: var(--ds-bg-selected);
+	border-radius: 6px;
+}
+html.jira .workspace-create {
+	padding-block: 4px;
+}
+html.jira .overview-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	color: var(--ds-link);
+}
+html.jira .overview-link:hover {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+html.jira .overview-task:hover {
+	background: var(--ds-surface-sunken);
+	color: var(--ds-link);
+}
+html.jira button.overview-metric:hover {
+	color: var(--ds-link);
+}
+html.jira .overview-details > summary {
+	min-height: 40px;
+	padding-block: 10px;
+}
+html.jira .overview-minimal .gdf-rise {
+	animation: none;
+}
+html.jira .overview-minimal .gdf-frame:not(#_):not(#_) {
+	border: 0 !important;
+	border-radius: 0 !important;
+	padding: 0 !important;
+}
+html.jira .overview-minimal .gdf-frame-grid:not(#_):not(#_) {
+	border: 0 !important;
+	gap: 24px;
+}
+html.jira .overview-minimal .gdf-frame-grid > * + *:not(#_) {
+	border: 0;
+}
+html.jira .overview-minimal .gdf-frame > .gdf-frame-head:not(#_):not(#_) {
+	margin: 0 !important;
+	padding: 0 0 12px !important;
+}
+.overview-details {
+	padding: 12px 0;
+}
+.overview-details > summary {
+	cursor: pointer;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--ds-text-subtle);
+}
+.overview-details[open] > summary {
+	color: var(--ds-text);
+}
+html.jira .ds-avatar {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border-radius: 999px;
+	background: #111111;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+}
+html.jira .ds-page-header h1 {
+	margin: 0;
+}
+html.jira main > div > div > header:first-child,
+html.jira main > div > div > div > header:first-child {
+	margin-bottom: 8px;
+}
+html.jira
+	main
+	header
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not([class*="bg-"]):not(#_) {
+	height: 32px;
+	padding: 0 12px;
+	border-radius: 4px !important;
+	background: var(--ds-bg-neutral) !important;
+	color: var(--ds-text) !important;
+	font-size: 14px !important;
+	font-weight: 500 !important;
+}
+html.jira
+	main
+	header
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not([class*="bg-"]):not(#_):hover {
+	background: var(--ds-bg-neutral-hovered) !important;
+}
+html.jira main section > header :is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_) {
+	background: transparent !important;
+	color: var(--ds-link) !important;
+	padding: 0 8px;
+}
+html.jira
+	main
+	section
+	> header
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_):hover {
+	background: var(--ds-bg-neutral) !important;
+}
+html.jira main .gdf-frame-head :is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_) {
+	background: transparent !important;
+	color: var(--ds-link) !important;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 4px !important;
+	font-weight: 500 !important;
+	font-size: 14px !important;
+}
+html.jira
+	main
+	.gdf-frame-head
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_):hover {
+	background: var(--ds-bg-neutral) !important;
+}
+html.jira main .space-y-8 > * + * {
+	margin-top: 24px !important;
+}
+html.jira main > div > .space-y-5 > * + *,
+html.jira main > div > div > .space-y-5 > * + * {
+	margin-top: 20px !important;
+}
+html.jira main .bg-foreground:not(button):not(a):not(#_) {
+	background-color: var(--ds-brand, #111111) !important;
+	color: #fff !important;
+}
+html.jira main :is([class^="bg-foreground/"], [class*=" bg-foreground/"]):not(#_) {
+	background-color: var(--ds-bg-neutral) !important;
+}
+html.jira main [class*="bg-[#1a1a18]"]:not(#_) {
+	background-color: #111111 !important;
+}
+html.jira main [class*="ring-foreground"]:not(#_) {
+	--tw-ring-color: var(--ds-border-focused) !important;
+	box-shadow: inset 0 0 0 2px var(--ds-border-focused) !important;
+	border-color: var(--ds-border-focused) !important;
+}
+html.jira main [class*="text-accent"]:not(#_) {
+	color: var(--ds-link) !important;
+}
+html.jira main :is([class^="bg-accent/"], [class*=" bg-accent/"]):not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+}
+html.jira main input[style*="padding-left: 32px"]:not(#_):not(#_):not(#_) {
+	padding-left: 32px !important;
+}
+html.jira .ds-field-row {
+	display: grid;
+	grid-template-columns: 136px minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+}
+html.jira .ds-field-label {
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--ds-text-subtle);
+}
+html.jira .ds-inline-trigger:not(#_):not(#_) {
+	display: flex;
+	width: 100%;
+	min-height: 32px;
+	align-items: center;
+	gap: 8px;
+	padding: 4px 6px;
+	margin-left: -6px;
+	border-radius: 4px !important;
+	font-size: 14px;
+	color: var(--ds-text);
+	text-align: left;
+	background: transparent !important;
+}
+html.jira .ds-inline-trigger:hover:not(#_):not(#_),
+html.jira .ds-inline-trigger[data-state="open"]:not(#_):not(#_) {
+	background: var(--ds-bg-neutral) !important;
+}
+html.jira .ds-details {
+	border: 1px solid var(--ds-border) !important;
+	border-radius: 6px !important;
+}
+html.jira .ds-details > summary,
+html.jira .ds-details-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 16px;
+	font-size: 14px;
+	font-weight: 600;
+	border-bottom: 1px solid var(--ds-border);
+}
+html.jira .ds-details-body {
+	padding: 4px 16px 12px;
+}
+html.jira.jira-dark {
+	--ds-text: #cecfd2;
+	--ds-text-subtle: #a9abaf;
+	--ds-text-subtlest: #96999e;
+	--ds-link: #e6e6e6;
+	--ds-text-danger: #fd9891;
+	--ds-text-success: #b3df72;
+	--ds-text-warning: #fbd779;
+	--ds-text-information: #cecfd2;
+	--ds-text-discovery: #d8a0f7;
+	--ds-surface: #1f1f21;
+	--ds-surface-sunken: #18191a;
+	--ds-bg-neutral: #cecfd214;
+	--ds-bg-neutral-hovered: #cecfd224;
+	--ds-bg-selected: #2b2c30;
+	--ds-bg-selected-hovered: #123263;
+	--ds-brand: #3d3f44;
+	--ds-brand-hovered: #4b4e54;
+	--ds-bg-success: #28311b;
+	--ds-bg-danger: #42221f;
+	--ds-bg-warning: #332e1b;
+	--ds-bg-information: #2b2c30;
+	--ds-bg-discovery: #35243f;
+	--ds-border: #e3e4f21f;
+	--ds-border-input: #7e8188;
+	--ds-border-focused: #cecfd2;
+	--ds-border-bold: #7e8188;
+	--ds-shadow-raised: 0px 1px 1px #01040475, inset 0px 0px 0px 1px #bdbdbd1f;
+	--ds-shadow-overlay: 0px 0px 0px 1px #bdbdbd1f, 0px 8px 12px #0104045c;
+
+	--background: 240 3% 12%;
+	--foreground: 220 4% 82%;
+	--card: 240 3% 12%;
+	--card-foreground: 220 4% 82%;
+	--popover: 220 4% 16%;
+	--popover-foreground: 220 4% 82%;
+	--secondary: 220 4% 18%;
+	--muted: 220 4% 18%;
+	--muted-foreground: 220 3% 67%;
+	--border: 230 10% 24%;
+	--input: 225 4% 51%;
+	color-scheme: dark;
+}
+html.jira.jira-dark
+	:is([role="dialog"], [role="menu"], [role="listbox"], .app-popup, .app-toast):not(#_):not(#_) {
+	background-color: #2b2c2f !important;
+	color: var(--ds-text);
+}
+html.jira.jira-dark :is(.chip-ok):not(#_):not(#_) {
+	background: #1c3329 !important;
+	color: #7ee2b8 !important;
+}
+html.jira.jira-dark :is(.chip-warn):not(#_):not(#_) {
+	background: #332e1b !important;
+	color: #f5cd47 !important;
+}
+html.jira.jira-dark :is(.chip-risk):not(#_):not(#_) {
+	background: #42221f !important;
+	color: #fd9891 !important;
+}
+html.jira.jira-dark :is(.chip-info):not(#_):not(#_) {
+	background: #2b2c30 !important;
+	color: #cecfd2 !important;
+}
+html.jira.jira-dark :is(.chip-idle, .chip-neutral):not(#_):not(#_) {
+	background: #cecfd214 !important;
+	color: #a9abaf !important;
+}
+html.jira.jira-dark
+	:is(
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+				.gdf-bare
+			),
+		select,
+		textarea
+	):not(#_):not(#_) {
+	background-color: #242528 !important;
+	color: var(--ds-text);
+}
+html.jira.jira-dark
+	:is(
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+				.gdf-bare
+			),
+		select,
+		textarea
+	):not(#_):not(#_):hover {
+	background-color: #2b2c2f !important;
+}
+html.jira.jira-dark .jira-tr:not(.jira-thead):hover:not(#_),
+html.jira.jira-dark .jira-tr:not(.jira-thead):hover .jira-td-title:not(#_) {
+	background-color: #2b2c2f !important;
+}
+html.jira.jira-dark main .jira-card:hover:not(#_):not(#_) {
+	background: #2b2c2f !important;
+}
+html.jira.jira-dark :is(h1, h2, h3, h4) {
+	color: var(--ds-text) !important;
+}
+html.jira.jira-dark main [class*="text-foreground"],
+html.jira.jira-dark main [class*="text-[#1a1a18]"],
+html.jira.jira-dark main [class*="text-[#20201f]"] {
+	color: var(--ds-text) !important;
+}
+html.jira.jira-dark .ds-avatar,
+html.jira.jira-dark main [class*="bg-[#1a1a18]"]:not(#_) {
+	background: #3d3f44 !important;
+}
+html.jira.jira-dark .jira-thead:not(#_),
+html.jira.jira-dark .jira-td-title:not(#_),
+html.jira.jira-dark .jira-thead .jira-th:nth-child(2):not(#_) {
+	background: var(--ds-surface) !important;
+}
+html.jira.jira-dark img {
+	opacity: 0.92;
+}
+html.jira {
+	transition:
+		background-color 0.2s ease,
+		color 0.2s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+	html.jira {
+		transition: none;
+	}
+}
+html.jira .jira-filter-btn:not(#_):not(#_) {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	white-space: nowrap;
+	line-height: 20px;
+}
+html.jira .jira-filter-btn > svg {
+	flex-shrink: 0;
+}
+html.jira .ds-btn-subtle[aria-pressed="true"]:not(#_):not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+	color: var(--ds-text) !important;
+	box-shadow: inset 0 0 0 1px var(--ds-border);
+}
+html.jira :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.gdf-bare) {
+	border-radius: 6px;
+}
+html.jira main :is(.panel, section, form, [class*="grid"] > *) {
+	min-width: 0;
+}
+html.jira main :is(input, select, textarea) {
+	max-width: 100%;
+}
+@media (max-width: 640px) {
+	html.jira main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+		font-size: 16px;
+	}
+}
+html.jira .jira-td-title {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+html.jira .jira-td-title > .truncate {
+	display: block;
+	min-width: 0;
+	flex: 1 1 auto;
+}
+html.jira .jira-table-wrap:not(#_) {
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	background: var(--ds-surface);
+}
+html.jira .jira-table {
+	display: grid;
+	grid-template-columns: var(--cols);
+	min-width: max-content;
+	width: 100%;
+	font-size: 14px;
+}
+html.jira .jira-tr {
+	display: contents;
+}
+html.jira .jira-th,
+html.jira .jira-td {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	min-height: 40px;
+	padding: 0 10px;
+	border-bottom: 1px solid var(--ds-border);
+	background: var(--ds-surface);
+}
+html.jira .jira-th + .jira-th:not(#_),
+html.jira .jira-td + .jira-td:not(#_) {
+	border-left: 0 !important;
+}
+html.jira .jira-th {
+	min-height: 36px;
+	color: var(--ds-text-subtle);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+html.jira .jira-td {
+	color: var(--ds-text);
+	overflow: hidden;
+}
+html.jira .jira-td > :is(span, a, p):not(.shrink-0) {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+html.jira .jira-td-check,
+html.jira .jira-td-end {
+	justify-content: center;
+	padding: 0;
+}
+html.jira .jira-tr:not(.jira-thead):hover > .jira-td:not(#_) {
+	background-color: #f8f8f8 !important;
+}
+html.jira .jira-tr.is-selected > .jira-td:not(#_) {
+	background-color: var(--ds-bg-selected) !important;
+}
+html.jira .jira-tr:last-child > .jira-td {
+	border-bottom: 0;
+}
+html.jira.jira-dark .jira-tr:not(.jira-thead):hover > .jira-td:not(#_) {
+	background-color: #2b2c2f !important;
+}
+
+html.jira .gdf-icon-btn:not(.hidden):not(#_) {
+	display: inline-grid;
+	place-items: center;
+	flex-shrink: 0;
+	padding: 0;
+}
+@media (max-width: 639px) {
+	html.jira .gdf-icon-btn.hidden:not(#_) {
+		display: none;
+	}
+}
+@media (min-width: 640px) {
+	html.jira .gdf-icon-btn.hidden:not(#_) {
+		display: inline-grid;
+		place-items: center;
+	}
+}
+html.jira .gdf-icon-btn > span.absolute {
+	top: 2px;
+	right: 2px;
+}

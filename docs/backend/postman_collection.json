@@ -1,0 +1,1785 @@
+{
+  "info": {
+    "name": "GoDevFlow API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ручные запросы GoDevFlow без автотестов и скриптов. Импортируйте environment и заполните email/password.\nНа чистой БД начните с Register personal/company: демонстрационных аккаунтов нет. Сохраните token и workspace.id вручную.\nПосле Login сохраните token, выполните Workspaces / List workspaces и задайте workspaceId из active_workspace_id или items[].id.\nВсе остальные ID берите из ответов API. userId — UUID аккаунта, memberId — UUID участника команды. entity выбирает тип generic записи.\nIdempotency-Key: новое значение для нового задания/deployment, прежнее для повтора того же запроса.\nДля файлов выберите локальный файл в Upload; fileUri — имя из ответа, без префикса пути.\nWebSocket открывается отдельно с разрешённым Origin и Sec-WebSocket-Protocol: gdf-ticket.<ticket> после получения ticket.\nСценарии редактирования, logout и смены пароля выполняются вручную; секретные значения environment оставлены пустыми."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/healthz"
+          }
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/readyz"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register personal",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"{{fullName}}\",\n  \"workspace_type\": \"personal\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register company",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"{{fullName}}\",\n  \"workspace_type\": \"company\",\n  \"company_name\": \"{{companyName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Register by invite",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"full_name\": \"{{fullName}}\",\n  \"invite_token\": \"{{inviteToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Сохраните token. Затем GET /api/workspaces: active_workspace_id → workspaceId. Login не возвращает workspace."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Change password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/change-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current\": \"{{password}}\",\n  \"next\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "После успеха все прежние JWT отозваны; войдите с новым паролем."
+          }
+        },
+        {
+          "name": "Forgot password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Нужен настроенный SMTP. Токен берётся из письма и сохраняется в resetToken."
+          }
+        },
+        {
+          "name": "Reset password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"{{newPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Inspect invite",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/invite/{{inviteToken}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Accept invite by URL",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/invite/{{inviteToken}}/accept",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Workspaces",
+      "item": [
+        {
+          "name": "List workspaces",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workspaces"
+          }
+        },
+        {
+          "name": "Create company",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/workspaces",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"company\",\n  \"name\": \"{{companyName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get workspace",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}"
+          }
+        },
+        {
+          "name": "Select workspace",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/select"
+          }
+        },
+        {
+          "name": "Rename workspace",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{companyName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Members",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/members"
+          }
+        },
+        {
+          "name": "Change member role",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/members/{{userId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"member\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove member",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/members/{{userId}}"
+          }
+        },
+        {
+          "name": "List invites",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/invites"
+          }
+        },
+        {
+          "name": "Create invite",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/invites",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{inviteEmail}}\",\n  \"role\": \"member\",\n  \"professional_role\": \"backend\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Revoke invite",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/workspaces/{{workspaceId}}/invites/{{inviteId}}"
+          }
+        },
+        {
+          "name": "Accept invite",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/workspace-invites/accept",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{inviteToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create personal workspace",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/workspaces",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"personal\",\n  \"name\": \"{{fullName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Projects and tasks",
+      "item": [
+        {
+          "name": "Projects",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/projects?page=1&page_size=20",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Create project",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/projects",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"key\": \"API\",\n  \"name\": \"Проект API\",\n  \"methodology\": \"scrum\",\n  \"project_type\": \"software\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Сохраните id как projectId. Начальные проекты находятся в seed-пространстве, а регистрация создаёт новое пространство."
+          }
+        },
+        {
+          "name": "Tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks?project_id={{projectId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Create task",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tasks",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Задача API\",\n  \"project_id\": \"{{projectId}}\",\n  \"stream\": \"backend\",\n  \"status\": \"todo\",\n  \"priority\": \"medium\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get task",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Assign task by UUID",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignee_id\": \"{{memberId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List entity",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/{{entity}}?page=1&page_size=20",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Get entity record",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/{{entity}}/{{recordId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Count entity records",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/{{entity}}/count",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Delete entity record",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/{{entity}}/{{recordId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ],
+            "description": "Только сущности с правом записи; системные истории изменяются специальными операциями."
+          }
+        },
+        {
+          "name": "Update task",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Обновлённая задача\",\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Archive record",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/records/{{entity}}/{{recordId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Restore record",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/records/{{entity}}/{{recordId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"archived\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "item": [
+        {
+          "name": "Upload",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/files",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Download",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/files/{{fileUri}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Jobs",
+      "item": [
+        {
+          "name": "Create task report",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"report.tasks\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Job status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/jobs/{{jobId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Check integration asynchronously",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"integration.check\",\n  \"integration\": \"{{provider}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Queue metrics",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/jobs/metrics",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Integrations",
+      "description": "Настройки сохраняются в PostgreSQL отдельно для workspaceId. Мастер-ключ загружается сервером из файла INTEGRATION_SECRET_KEY_FILE и не передаётся в API. Пустые username/token/webhook_secret сохраняют прежние credentials. provider: jenkins, kafka (REST API) или n8n.",
+      "item": [
+        {
+          "name": "Check provider connection",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/integrations/{{provider}}/test",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sync existing runs",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/jobs",
+            "description": "provider: jenkins или n8n. Нужен heavy worker. Укажите новый idempotencyKey; ID задания сохраните в jobId и смотрите Jobs / Job status. При Configure provider включённого Jenkins/n8n импорт ставится в очередь автоматически, ID возвращается в sync_job_id.",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"integration.sync\",\n  \"integration\": \"{{provider}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Imported runs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/integration-events?sort=-occurred_at&page=1&page_size=100",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Disable provider",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/config/integrations/{{provider}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_url\": \"{{providerUrl}}\",\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Integration configuration",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/config/integrations",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Configure provider",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/config/integrations/{{provider}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"base_url\": \"{{providerUrl}}\",\n  \"enabled\": true,\n  \"username\": \"{{providerUsername}}\",\n  \"token\": \"{{providerToken}}\",\n  \"webhook_secret\": \"{{webhookSecret}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Signed webhook",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "url": "{{baseUrl}}/api/webhooks/{{provider}}",
+            "description": "Вручную вычислите HMAC-SHA256 по точным байтам workspaceId.provider.timestamp.eventId.rawBody. webhookSignature должен содержать sha256=<hex>. Timestamp Unix seconds ±300 секунд. Подпись вычисляется после подстановки переменных по точному телу, включая пробелы и переносы строк. Повтор eventId возвращает 409.",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-GoDevFlow-Timestamp",
+                "value": "{{webhookTimestamp}}"
+              },
+              {
+                "key": "X-GoDevFlow-Event-ID",
+                "value": "{{webhookEventId}}"
+              },
+              {
+                "key": "X-GoDevFlow-Signature",
+                "value": "{{webhookSignature}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"event\",\n  \"status\": \"info\",\n  \"message\": \"Provider event\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Jenkins build",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/integrations/jenkins/build",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job\": \"{{jenkinsJob}}\",\n  \"params\": {\n    \"RELEASE_VERSION\": \"{{releaseVersion}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Jenkins last build",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/integrations/jenkins/last-build",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"job\": \"{{jenkinsJob}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Kafka publish",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/integrations/kafka/publish",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"topic\": \"{{kafkaTopic}}\",\n  \"key\": \"manual\",\n  \"value\": {\n    \"message\": \"GoDevFlow\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "n8n trigger",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/integrations/n8n/trigger",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"webhook\": \"{{n8nWebhook}}\",\n  \"payload\": {\n    \"message\": \"GoDevFlow\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Releases",
+      "item": [
+        {
+          "name": "Create release",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Релиз API\",\n  \"project_id\": \"{{projectId}}\",\n  \"version\": \"{{releaseVersion}}\",\n  \"environment\": \"{{releaseEnvironment}}\",\n  \"ci_job\": \"{{ciJob}}\",\n  \"deploy_job\": \"{{deployJob}}\",\n  \"rollback_job\": \"{{rollbackJob}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Configure release jobs",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ci_job\": \"{{ciJob}}\",\n  \"deploy_job\": \"{{deployJob}}\",\n  \"rollback_job\": \"{{rollbackJob}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create approved documentation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/documents",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Документация релиза\",\n  \"project_id\": \"{{projectId}}\",\n  \"version\": \"{{releaseVersion}}\",\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create reviewed code file",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/code-files",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"project_id\": \"{{projectId}}\",\n  \"stream\": \"backend\",\n  \"path\": \"main.go\",\n  \"branch\": \"main\",\n  \"status\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create successful test run",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/test-runs",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Проверка релиза\",\n  \"project_id\": \"{{projectId}}\",\n  \"build\": \"{{releaseVersion}}\",\n  \"environment\": \"{{releaseEnvironment}}\",\n  \"status\": \"passed\",\n  \"total\": 1,\n  \"passed\": 1,\n  \"failed\": 0,\n  \"skipped\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Approve release",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/approve",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"note\": \"Проверено\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Quality gate",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/quality-gate",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Deploy",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/deploy",
+            "description": "После ответа сохраните id в deploymentId. Выполните Deployment status для подтверждения результата. Новый idempotencyKey нужен для новой попытки, при повторе запроса используйте прежний. Перед вызовом задайте версию, окружение и jobs релиза; CI должен завершиться успешно с параметром RELEASE_VERSION. Статус обновляется запросом Deployment status.",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Deployment status",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/deployment-status",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deployment_id\": \"{{deploymentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deployment history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/deployments",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rollback",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/rollback",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": \"{{rollbackVersion}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reconcile deployment build",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/releases/{{releaseId}}/deployment-status",
+            "description": "После потери ответа Jenkins найдите сборку по DEPLOYMENT_ID и укажите её номер в buildNumber. Backend проверит параметр сборки перед изменением статуса.",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"deployment_id\":\"{{deploymentId}}\",\"build_number\":{{buildNumber}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Virtual machines",
+      "item": [
+        {
+          "name": "Machines",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/virtual-machines",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Terminal ticket",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/terminal-ticket",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ],
+            "description": "Одноразовый ticket действует 30 секунд. Создайте WebSocket request к /api/virtual-machines/{vmId}/terminal с Origin, разрешённым сервером, и Sec-WebSocket-Protocol: gdf-ticket.<ticket>. JWT в subprotocol не поддерживается."
+          }
+        },
+        {
+          "name": "Create machine",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"VM API\",\n  \"host\": \"{{vmHost}}\",\n  \"username\": \"{{vmUsername}}\",\n  \"port\": 22,\n  \"auth_type\": \"agent\",\n  \"environment\": \"staging\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get machine",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update machine",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"VM API updated\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Delete machine record",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Count machines",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/virtual-machines/count",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "VM connect",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/connect",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "VM exec",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/exec",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"command\": \"{{vmCommand}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "VM start",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/start",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "VM stop",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/stop",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "VM restart",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/restart",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "VM health",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/virtual-machines/{{vmId}}/health",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile and team",
+      "item": [
+        {
+          "name": "My profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/profiles/me",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/profiles/me",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metadata\": {\n    \"bio\": \"Пользователь GoDevFlow\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Team direction",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/me/direction/{{stream}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ],
+            "description": "Доступно owner/admin. stream: frontend, backend, devops, database, qa."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "List notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?page=1&page_size=20",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Create notification",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/notifications",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Задача обновлена\",\n  \"body\": \"Проверьте изменения\",\n  \"type\": \"info\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get notification",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Count notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/count",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Mark as read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"read\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hide notification",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}",
+            "header": [
+              {
+                "key": "X-Workspace-ID",
+                "value": "{{workspaceId}}"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

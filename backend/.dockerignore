@@ -1,0 +1,8 @@
+uploads
+.env
+*.log
+config/secrets
+config/config.properties
+logs
+secrets
+.git

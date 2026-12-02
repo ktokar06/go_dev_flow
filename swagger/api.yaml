@@ -1,0 +1,2743 @@
+openapi: 3.0.3
+info:
+  title: GoDevFlow API
+  version: 0.2.0
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: System
+  - name: Auth
+  - name: Workspaces
+  - name: Generic records
+  - name: Files
+  - name: Self service
+  - name: Notifications
+  - name: Integrations
+  - name: Releases
+  - name: Virtual machines
+  - name: Jobs
+security:
+  - bearerAuth: []
+paths:
+  /api/workspaces:
+    get:
+      tags:
+        - Workspaces
+      summary: Список пространств
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active_workspace_id:
+                    type: string
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Workspace'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Workspaces
+      summary: Создать пространство
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - type
+                - name
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - personal
+                    - company
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: Создано
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/workspaces/{workspaceId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags:
+        - Workspaces
+      summary: Получить пространство
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags:
+        - Workspaces
+      summary: Переименовать пространство
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/workspaces/{workspaceId}/select:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    post:
+      tags:
+        - Workspaces
+      summary: Выбрать пространство
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workspaces/{workspaceId}/members:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags:
+        - Workspaces
+      summary: Список участников
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workspaces/{workspaceId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags:
+        - Workspaces
+      summary: Изменить роль
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                    - owner
+                    - admin
+                    - member
+      responses:
+        '204':
+          description: Выполнено
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    delete:
+      tags:
+        - Workspaces
+      summary: Удалить участника
+      responses:
+        '204':
+          description: Выполнено
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workspaces/{workspaceId}/invites:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags:
+        - Workspaces
+      summary: Список приглашений
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Workspaces
+      summary: Создать приглашение
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkspaceInviteRequest'
+      responses:
+        '201':
+          description: Создано
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/workspaces/{workspaceId}/invites/{inviteId}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags:
+        - Workspaces
+      summary: Отозвать приглашение
+      responses:
+        '204':
+          description: Выполнено
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/workspace-invites/accept:
+    post:
+      tags:
+        - Workspaces
+      summary: Принять приглашение
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /healthz:
+    get:
+      tags:
+        - System
+      security: []
+      summary: Проверить сервер
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+          description: OK
+    head:
+      tags:
+        - System
+      security: []
+      summary: Проверить сервер
+      responses:
+        '200':
+          description: OK
+  /readyz:
+    get:
+      tags:
+        - System
+      security: []
+      summary: Проверить готовность
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+          description: OK
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+          description: Сервис недоступен
+    head:
+      tags:
+        - System
+      security: []
+      summary: Проверить готовность
+      responses:
+        '200':
+          description: OK
+        '503':
+          description: Сервис недоступен
+  /api/auth/login:
+    post:
+      tags:
+        - Auth
+      security: []
+      summary: Войти
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/auth/register:
+    post:
+      tags:
+        - Auth
+      security: []
+      summary: Зарегистрироваться
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+          description: Создано
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Текущий пользователь
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Выйти
+      responses:
+        '204':
+          description: Выполнено
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/auth/change-password:
+    post:
+      tags:
+        - Auth
+      summary: Изменить пароль
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Выполнено
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/auth/forgot-password:
+    post:
+      tags:
+        - Auth
+      security: []
+      summary: Запросить восстановление пароля
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotPasswordRequest'
+      responses:
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: OK
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/auth/reset-password:
+    post:
+      tags:
+        - Auth
+      security: []
+      summary: Сбросить пароль
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetPasswordRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+          description: OK
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/auth/invite/{token}:
+    get:
+      tags:
+        - Auth
+      security: []
+      summary: Проверить приглашение
+      parameters:
+        - $ref: '#/components/parameters/InviteToken'
+      responses:
+        '200':
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/auth/invite/{token}/accept:
+    post:
+      tags:
+        - Auth
+      summary: Принять приглашение
+      parameters:
+        - $ref: '#/components/parameters/InviteToken'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workspace:
+                    $ref: '#/components/schemas/Workspace'
+                  status:
+                    type: string
+                    enum:
+                      - accepted
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/{entity}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+    get:
+      tags:
+        - Generic records
+      summary: Список записей
+      parameters:
+        - $ref: '#/components/parameters/Entity'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/Limit'
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/PagedItems'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+        - Generic records
+      summary: Создать запись
+      parameters:
+        - $ref: '#/components/parameters/Entity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonObject'
+          description: Создано
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/{entity}/{id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+    get:
+      tags:
+        - Generic records
+      summary: Получить запись
+      parameters:
+        - $ref: '#/components/parameters/Entity'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonObject'
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      tags:
+        - Generic records
+      summary: Изменить запись
+      parameters:
+        - $ref: '#/components/parameters/Entity'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonObject'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    delete:
+      tags:
+        - Generic records
+      summary: Удалить запись
+      parameters:
+        - $ref: '#/components/parameters/Entity'
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Выполнено
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/{entity}/count:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+    get:
+      tags:
+        - Generic records
+      summary: Количество записей
+      parameters:
+        - $ref: '#/components/parameters/Entity'
+        - name: project_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/profiles/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: '#/components/parameters/WorkspaceContext'
+    get:
+      tags:
+        - Self service
+      summary: Получить профиль
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags:
+        - Self service
+      summary: Изменить профиль
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                photo_uri:
+                  type: string
+                metadata:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/files:
+    post:
+      tags:
+        - Files
+      summary: Загрузить файл
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/File'
+          description: Создано
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '415':
+          description: Неверный формат
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/files/{file}:
+    get:
+      tags:
+        - Files
+      summary: Скачать файл
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    head:
+      tags:
+        - Files
+      summary: Заголовки файла
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/notifications:
+    get:
+      tags:
+        - Notifications
+      summary: Список уведомлений
+      responses:
+        '200':
+          $ref: '#/components/responses/PagedItems'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Limit'
+    post:
+      tags:
+        - Notifications
+      summary: Создать уведомление
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonObject'
+          description: Создано
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationCreate'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/notifications/{id}:
+    patch:
+      tags:
+        - Notifications
+      summary: Изменить статус прочтения
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationRead'
+            example:
+              read: true
+      responses:
+        '200':
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    delete:
+      tags:
+        - Notifications
+      summary: Скрыть уведомление
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Выполнено
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    get:
+      tags:
+        - Notifications
+      summary: Получить уведомление
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JsonObject'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/Id'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/config/integrations:
+    get:
+      tags:
+        - Integrations
+      summary: Настройки интеграций
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsResponse'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/config/integrations/{provider}:
+    put:
+      tags:
+        - Integrations
+      summary: Настроить интеграцию
+      parameters:
+        - $ref: '#/components/parameters/Provider'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                base_url:
+                  type: string
+                enabled:
+                  type: boolean
+                username:
+                  type: string
+                token:
+                  type: string
+                  writeOnly: true
+                webhook_secret:
+                  type: string
+                  writeOnly: true
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Сервис недоступен
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/jobs:
+    post:
+      tags:
+        - Jobs
+      summary: Создать задание
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-Workspace-ID
+          in: header
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - kind
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - integration.check
+                    - integration.sync
+                    - report.tasks
+                integration:
+                  type: string
+                  enum:
+                    - jenkins
+                    - kafka
+                    - n8n
+                    - ''
+                config_version:
+                  type: string
+              additionalProperties: false
+              oneOf:
+                - properties:
+                    kind:
+                      enum:
+                        - report.tasks
+                    integration:
+                      enum:
+                        - ''
+                    config_version:
+                      enum:
+                        - ''
+                - required:
+                    - integration
+                  properties:
+                    kind:
+                      enum:
+                        - integration.check
+                    integration:
+                      enum:
+                        - jenkins
+                        - kafka
+                        - n8n
+                - required:
+                    - integration
+                  properties:
+                    kind:
+                      enum:
+                        - integration.sync
+                    integration:
+                      enum:
+                        - jenkins
+                        - n8n
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          headers:
+            Location:
+              schema:
+                type: string
+          description: Принято
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Конфликт
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '503':
+          description: Сервис недоступен
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+  /api/jobs/{id}:
+    get:
+      tags:
+        - Jobs
+      summary: Состояние задания
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/records/{entity}/{id}:
+    post:
+      tags:
+        - Generic records
+      summary: Архивировать или восстановить запись
+      parameters:
+        - $ref: '#/components/parameters/ArchiveEntity'
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - archived
+              properties:
+                archived:
+                  type: boolean
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entity:
+                    type: string
+                  id:
+                    type: string
+                    format: uuid
+                  archived:
+                    type: boolean
+                required:
+                  - entity
+                  - id
+                  - archived
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          description: Метод не поддерживается
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/integrations/{provider}/{action}:
+    post:
+      tags:
+        - Integrations
+      summary: Выполнить действие интеграции
+      parameters:
+        - $ref: '#/components/parameters/Provider'
+        - $ref: '#/components/parameters/IntegrationAction'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationActionRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResult'
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                    enum:
+                      - false
+                  message:
+                    type: string
+                required:
+                  - ok
+                  - message
+          description: Конфликт
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderResult'
+          description: Ошибка интеграции
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/webhooks/{provider}:
+    post:
+      tags:
+        - Integrations
+      security: []
+      summary: Принять событие
+      parameters:
+        - $ref: '#/components/parameters/Provider'
+        - name: X-Workspace-ID
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-GoDevFlow-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^sha256=[0-9a-f]{64}$
+        - name: X-GoDevFlow-Timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: X-GoDevFlow-Event-ID
+          in: header
+          required: true
+          schema:
+            type: string
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - message
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                type:
+                  type: string
+                status:
+                  type: string
+                topic:
+                  type: string
+                project:
+                  type: string
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - accepted
+                properties:
+                  accepted:
+                    type: boolean
+                    enum:
+                      - true
+          description: Принято
+        '409':
+          description: Конфликт
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /api/virtual-machines/{id}/terminal-ticket:
+    post:
+      summary: Получить токен терминала
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: X-Workspace-ID
+          in: header
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ticket:
+                    type: string
+                  expires_in:
+                    type: integer
+                    enum:
+                      - 30
+                  workspace_id:
+                    type: string
+                    format: uuid
+          description: Создано
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      tags:
+        - Virtual machines
+  /api/virtual-machines/{id}/terminal:
+    get:
+      summary: Открыть терминал
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+            format: uri
+        - name: Sec-WebSocket-Protocol
+          in: header
+          required: true
+          schema:
+            type: string
+            pattern: ^gdf-ticket\..+$
+      responses:
+        '101':
+          description: WebSocket
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          description: Слишком много запросов
+      tags:
+        - Virtual machines
+  /api/releases/{id}/quality-gate:
+    post:
+      tags:
+        - Releases
+      summary: Проверить готовность релиза
+      parameters:
+        - $ref: '#/components/parameters/ReleaseId'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GateResult'
+          description: OK
+        '502':
+          description: Ошибка интеграции
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/releases/{id}/deploy:
+    post:
+      tags:
+        - Releases
+      summary: Развернуть релиз
+      parameters:
+        - $ref: '#/components/parameters/ReleaseId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+          description: Принято
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+          description: OK
+        '409':
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/GateResult'
+                  - $ref: '#/components/schemas/Error'
+          description: Конфликт
+        '502':
+          description: Ошибка интеграции
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/releases/{id}/rollback:
+    post:
+      tags:
+        - Releases
+      summary: Откатить релиз
+      parameters:
+        - $ref: '#/components/parameters/ReleaseId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - version
+              properties:
+                version:
+                  type: string
+              additionalProperties: false
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+          description: Принято
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+          description: OK
+        '409':
+          description: Конфликт
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/releases/{id}/approve:
+    post:
+      tags:
+        - Releases
+      summary: Одобрить или отклонить релиз
+      parameters:
+        - $ref: '#/components/parameters/ReleaseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - approved
+                    - rejected
+                note:
+                  type: string
+                  maxLength: 2000
+              additionalProperties: false
+      responses:
+        '201':
+          description: Создано
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/releases/{id}/deployment-status:
+    post:
+      tags:
+        - Releases
+      summary: Обновить статус развёртывания
+      parameters:
+        - $ref: '#/components/parameters/ReleaseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - deployment_id
+              properties:
+                deployment_id:
+                  type: string
+                  format: uuid
+                build_number:
+                  type: integer
+                  format: int64
+                  minimum: 1
+              additionalProperties: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deployment'
+          description: OK
+        '409':
+          description: Конфликт
+        '502':
+          description: Ошибка интеграции
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/releases/{id}/deployments:
+    get:
+      tags:
+        - Releases
+      summary: История развёртываний
+      parameters:
+        - $ref: '#/components/parameters/ReleaseId'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemsResponse'
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/virtual-machines:
+    get:
+      tags:
+        - Virtual machines
+      summary: Список виртуальных машин
+      responses:
+        '200':
+          $ref: '#/components/responses/PagedItems'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Sort'
+    post:
+      tags:
+        - Virtual machines
+      summary: Добавить подключение к машине
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VirtualMachineCreate'
+      responses:
+        '201':
+          description: Создано
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/virtual-machines/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/WorkspaceContext'
+    get:
+      tags:
+        - Virtual machines
+      summary: Получить подключение
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags:
+        - Virtual machines
+      summary: Изменить подключение
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VirtualMachineInput'
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    delete:
+      tags:
+        - Virtual machines
+      summary: Удалить подключение
+      responses:
+        '204':
+          description: Выполнено
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/jobs/metrics:
+    get:
+      tags:
+        - Jobs
+      summary: Статистика заданий
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/virtual-machines/{id}/{action}:
+    post:
+      tags:
+        - Virtual machines
+      summary: Выполнить действие на машине
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/VMAction'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                command:
+                  type: string
+                  minLength: 1
+                  maxLength: 4096
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '502':
+          description: Ошибка интеграции
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Неверный формат
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/me/direction/{stream}:
+    parameters:
+      - name: stream
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+            - frontend
+            - backend
+            - devops
+            - database
+            - qa
+      - $ref: '#/components/parameters/WorkspaceContext'
+    get:
+      tags:
+        - Self service
+      summary: Обзор команды
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  team:
+                    type: string
+                  stream:
+                    type: string
+                  members:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JsonObject'
+                  tasks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JsonObject'
+                  defects:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JsonObject'
+                  cases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JsonObject'
+                  services:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JsonObject'
+                  files:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/JsonObject'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/notifications/count:
+    get:
+      tags:
+        - Notifications
+      summary: Количество уведомлений
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+  /api/virtual-machines/count:
+    get:
+      tags:
+        - Virtual machines
+      summary: Количество виртуальных машин
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountResponse'
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceContext'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    WorkspaceId:
+      name: workspaceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    WorkspaceContext:
+      name: X-Workspace-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        format: uuid
+    Entity:
+      name: entity
+      in: path
+      required: true
+      schema:
+        type: string
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    ReleaseId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InviteToken:
+      name: token
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 16
+    Provider:
+      name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - jenkins
+          - kafka
+          - n8n
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+        default: 50
+    Sort:
+      name: sort
+      in: query
+      schema:
+        type: string
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+    ArchiveEntity:
+      name: entity
+      in: path
+      required: true
+      schema:
+        type: string
+    IntegrationAction:
+      name: action
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - test
+          - build
+          - last-build
+          - publish
+          - trigger
+    VMAction:
+      name: action
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - connect
+          - exec
+          - start
+          - stop
+          - restart
+          - health
+  schemas:
+    Status:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: ok
+    JsonObject:
+      type: object
+      additionalProperties: true
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - password
+        - full_name
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        workspace_type:
+          type: string
+          enum:
+            - personal
+            - company
+        company_name:
+          type: string
+          maxLength: 120
+        invite_token:
+          type: string
+      oneOf:
+        - required:
+            - workspace_type
+          properties:
+            workspace_type:
+              enum:
+                - personal
+          not:
+            anyOf:
+              - required:
+                  - company_name
+              - required:
+                  - invite_token
+        - required:
+            - workspace_type
+            - company_name
+          properties:
+            workspace_type:
+              enum:
+                - company
+            company_name:
+              type: string
+              minLength: 1
+          not:
+            required:
+              - invite_token
+        - required:
+            - invite_token
+          properties:
+            invite_token:
+              type: string
+              minLength: 1
+          not:
+            anyOf:
+              - required:
+                  - workspace_type
+              - required:
+                  - company_name
+    ForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+    ResetPasswordRequest:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+        password:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+    ChangePasswordRequest:
+      type: object
+      required:
+        - current
+        - next
+      properties:
+        current:
+          type: string
+          writeOnly: true
+        next:
+          type: string
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+    AuthResponse:
+      type: object
+      required:
+        - token
+        - user
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+        workspace:
+          $ref: '#/components/schemas/Workspace'
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - personal
+            - company
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+            - owner
+            - admin
+            - member
+        professional_role:
+          type: string
+        member_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    WorkspaceInviteRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - email
+        - role
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - admin
+            - member
+        professional_role:
+          type: string
+        project_id:
+          type: string
+          format: uuid
+        project_role:
+          type: string
+          default: member
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        full_name:
+          type: string
+        role:
+          type: string
+    File:
+      type: object
+      properties:
+        file_uri:
+          type: string
+        name:
+          type: string
+        mime:
+          type: string
+        size:
+          type: integer
+    IntegrationActionRequest:
+      type: object
+      properties:
+        job:
+          type: string
+        params:
+          type: object
+          additionalProperties:
+            type: string
+        topic:
+          type: string
+        key:
+          type: string
+        value: {}
+        webhook:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+      additionalProperties: false
+    PagedResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonObject'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+            - request_id
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            request_id:
+              type: string
+            fields:
+              type: object
+              additionalProperties:
+                type: string
+    ItemsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/JsonObject'
+      required:
+        - items
+    CountResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+      required:
+        - count
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+    Profile:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        photo_uri:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/JsonObject'
+        updated_at:
+          type: string
+          format: date-time
+      required:
+        - user_id
+        - metadata
+        - updated_at
+    NotificationCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        body:
+          type: string
+        type:
+          type: string
+        href:
+          type: string
+      required:
+        - title
+    NotificationRead:
+      type: object
+      properties:
+        read:
+          type: boolean
+      required:
+        - read
+      additionalProperties: false
+    ProviderResult:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        status:
+          type: integer
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/JsonObject'
+      required:
+        - ok
+        - status
+        - message
+    Job:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workspace_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - integration.check
+            - integration.sync
+            - report.tasks
+        queue:
+          type: string
+          enum:
+            - light
+            - heavy
+        payload:
+          $ref: '#/components/schemas/JsonObject'
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - retry
+            - failed
+            - succeeded
+        attempts:
+          type: integer
+        result:
+          type: object
+          nullable: true
+          additionalProperties: true
+        progress:
+          $ref: '#/components/schemas/JsonObject'
+        error_code:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - workspace_id
+        - kind
+        - queue
+        - status
+        - attempts
+        - created_at
+    GateResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        release_id:
+          type: string
+          format: uuid
+        version:
+          type: string
+        status:
+          type: string
+          enum:
+            - passed
+            - failed
+        readiness:
+          type: integer
+          minimum: 0
+          maximum: 100
+        checks:
+          type: object
+          properties:
+            documentation:
+              type: boolean
+            critical_defects:
+              type: boolean
+            test_runs:
+              type: boolean
+            code_review:
+              type: boolean
+            ci:
+              type: boolean
+            approval:
+              type: boolean
+        reasons:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - release_id
+        - status
+        - readiness
+        - checks
+        - reasons
+    Deployment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        release_id:
+          type: string
+          format: uuid
+        workspace_id:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+            - deploy
+            - rollback
+        target_version:
+          type: string
+        environment:
+          type: string
+        status:
+          type: string
+          enum:
+            - pending
+            - running
+            - succeeded
+            - failed
+            - cancelled
+            - rolled_back
+        job_name:
+          type: string
+        config_version:
+          type: string
+        idempotency_key:
+          type: string
+        external_job_id:
+          type: string
+          nullable: true
+        error:
+          type: string
+          nullable: true
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - id
+        - release_id
+        - status
+        - action
+        - target_version
+    VirtualMachineInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 253
+        host:
+          type: string
+          minLength: 1
+          maxLength: 253
+        username:
+          type: string
+          minLength: 1
+          maxLength: 253
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+          default: 22
+        auth_type:
+          type: string
+          enum:
+            - agent
+            - private_key
+          default: agent
+        environment:
+          type: string
+          enum:
+            - development
+            - staging
+            - production
+          default: staging
+        startup_command:
+          type: string
+          maxLength: 4096
+        stop_command:
+          type: string
+          maxLength: 4096
+        restart_command:
+          type: string
+          maxLength: 4096
+        health_command:
+          type: string
+          maxLength: 4096
+        desktop_url:
+          type: string
+          maxLength: 2048
+        iso_url:
+          type: string
+          maxLength: 2048
+        os_image:
+          type: string
+          maxLength: 255
+        cpu_cores:
+          type: integer
+          minimum: 1
+          maximum: 64
+        memory_mb:
+          type: integer
+          minimum: 256
+          maximum: 262144
+        disk_gb:
+          type: integer
+          minimum: 1
+          maximum: 4096
+        display:
+          type: string
+          enum:
+            - std
+            - virtio
+            - cirrus
+            - qxl
+        network:
+          type: string
+          enum:
+            - nat
+            - none
+        acceleration:
+          type: string
+          enum:
+            - tcg
+            - kvm
+        boot_from:
+          type: string
+          enum:
+            - iso
+            - disk
+    VirtualMachineCreate:
+      allOf:
+        - $ref: '#/components/schemas/VirtualMachineInput'
+        - type: object
+          required:
+            - name
+            - host
+            - username
+  responses:
+    BadRequest:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Некорректный запрос
+    Unauthorized:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Требуется вход
+    Forbidden:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Нет доступа
+    NotFound:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Не найдено
+    Conflict:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Конфликт
+    ValidationError:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Некорректные данные
+    RateLimited:
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Ответ
+    ServiceUnavailable:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      description: Сервис недоступен
+    PagedItems:
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/PagedResponse'
+      description: Список записей

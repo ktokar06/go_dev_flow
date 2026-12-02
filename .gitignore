@@ -1,0 +1,4 @@
+/backend/logs/
+/backend/uploads/
+/backend/config/secrets/
+/backend/config/config.properties

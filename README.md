@@ -2,7 +2,7 @@
 
 GoDevFlow — внутренняя SDLC-платформа для управления проектами, задачами, качеством, релизами, интеграциями и виртуальными машинами.
 
-![Главная страница](docs/screenshots/homepage.jpeg)
+<img width="3200" height="4000" alt="ccbacff0-7148-43c7-80c5-7b46eb086398" src="https://github.com/user-attachments/assets/e160f328-b80e-4bda-a05d-0f0c0707cba7" />
 
 ## Краткое описание
 
@@ -44,11 +44,3 @@ GoDevFlow объединяет управление документацией, 
 5. **Удобство** — понятный интерфейс и наглядная аналитика.
 6. **Сопровождаемость** — модульная архитектура и документация API.
 7. **Совместимость** — поддержка интеграций с внешними сервисами.
-
-## Проверка API в Postma
-
-1. Нажмите **Import** и выберите `docs/backend/postman_collection.json` и `docs/backend/postman_environment.json`.
-2. Выберите окружение **GoDevFlow**. Задайте `baseUrl=http://localhost:8080`, `email`, `password` и `fullName`.
-3. Выполните **System → Health / Readiness**, затем **Auth → Register personal** (новый аккаунт) или **Login**. Скопируйте из ответа `token` и `workspace.id` в переменные `token` и `workspaceId`.
-4. Проверьте **Auth → Me**, затем **Projects and tasks → Create project**. Сохраните `id` проекта в `projectId`; после **Create task** сохраните `id` задачи в `taskId` и выполните **Get task**.
-5. Остальные запросы отправляйте через **Send**, предварительно заполняя нужные ID и параметры. Для пакетного прогона откройте **Run collection**, выберите подготовленные запросы и нажмите **Run**; сравните статусы и тела ответов со `swagger/api.yaml`.

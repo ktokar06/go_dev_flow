@@ -1,0 +1,630 @@
+.app-dialog {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	width: calc(100% - 32px);
+	max-width: 640px;
+	max-height: calc(100dvh - 32px);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.vm-screen-page {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	min-width: 0;
+}
+.vm-screen-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 16px;
+}
+.vm-list-card { position: relative; border-radius: 8px; }
+.vm-list-card:hover, .vm-list-card:focus-within { background: var(--ds-bg-neutral); }
+.vm-card-open::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.vm-card-settings { position: relative; z-index: 1; }
+.vm-screen-settings { min-height: 0; overflow: auto; padding: 4px; }
+.vm-screen-content:not([hidden]) { display: flex; flex-direction: column; gap: 16px; }
+.vm-screen-page.is-expanded .vm-screen-content:not([hidden]),
+.vm-screen-page:fullscreen .vm-screen-content:not([hidden]),
+.vm-screen-page.is-expanded .vm-screen-settings,
+.vm-screen-page:fullscreen .vm-screen-settings { flex: 1; min-height: 0; }
+.vm-screen-viewport {
+	min-height: 360px;
+	height: 65dvh;
+	overflow: hidden;
+	border-radius: 8px;
+	background: #111111;
+}
+.vm-screen-viewport iframe {
+	display: block;
+	border: 0;
+	width: 100%;
+	height: 100%;
+}
+.vm-screen-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-direction: column;
+	gap: 16px;
+	min-height: 360px;
+	padding: 24px;
+	text-align: center;
+	background: var(--ds-bg-neutral);
+	border-radius: 8px;
+}
+.vm-screen-page.is-expanded,
+.vm-screen-page:fullscreen {
+	position: fixed;
+	inset: 0;
+	z-index: 100;
+	width: 100%;
+	height: 100dvh;
+	background: var(--ds-surface);
+	color: var(--ds-text);
+	padding: 16px;
+	overflow: auto;
+}
+.vm-screen-page.is-expanded .vm-screen-viewport,
+.vm-screen-page:fullscreen .vm-screen-viewport {
+	flex: 1;
+	min-height: 160px;
+}
+.query-panel {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+	padding: 20px;
+}
+.query-notice {
+	padding: 12px 16px;
+	border-radius: 8px;
+	background: var(--ds-bg-neutral);
+	color: var(--ds-text-subtle);
+	font-size: 13px;
+}
+.query-editor {
+	display: block;
+	width: 100%;
+	min-height: 240px;
+	resize: vertical;
+	padding: 16px;
+	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+	line-height: 1.65;
+	tab-size: 4;
+}
+.query-results {
+	min-width: 0;
+	min-height: 140px;
+	padding-top: 16px;
+	border-top: 1px solid var(--ds-border);
+}
+.query-table-scroll {
+	max-width: 100%;
+	max-height: 480px;
+	overflow: auto;
+	margin-top: 12px;
+}
+.query-table-scroll table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 13px;
+}
+.query-table-scroll :is(th, td) {
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--ds-border);
+	text-align: left;
+	vertical-align: top;
+	min-width: 100px;
+	max-width: 480px;
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.query-table-scroll th {
+	position: sticky;
+	top: 0;
+	background: var(--ds-surface-sunken);
+}
+.query-table-scroll th span {
+	display: block;
+	font-weight: 400;
+	font-size: 11px;
+	color: var(--ds-text-subtle);
+}
+.auth-label {
+	font-size: 0.875rem;
+	font-weight: 500;
+	line-height: 1;
+}
+.ds-btn:not(#_):not(#_):not(#_),
+html.jira .ds-btn:not(#_):not(#_):not(#_) {
+	height: 36px;
+	min-height: 36px;
+	padding: 0 12px;
+	font-size: 13px;
+	border-radius: 6px !important;
+	line-height: 20px;
+	white-space: nowrap;
+}
+.ds-btn-icon:not(#_):not(#_):not(#_) {
+	width: 36px;
+	padding: 0;
+}
+@media (pointer: coarse) {
+	.ds-btn:not(#_):not(#_):not(#_),
+	html.jira .ds-btn:not(#_):not(#_):not(#_) {
+		height: 44px;
+		min-height: 44px;
+	}
+	.ds-btn-icon:not(#_):not(#_):not(#_) { width: 44px; }
+}
+.status-error-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	max-width: 420px;
+}
+.status-error-actions > .ds-btn:not(#_):not(#_):not(#_) {
+	width: 100%;
+	padding: 0 10px;
+	white-space: normal;
+}
+.status-error-actions > .ds-btn svg {
+	flex-shrink: 0;
+}
+.app-dialog::backdrop {
+	background: rgb(0 0 0 / 36%);
+}
+.app-project-wizard::backdrop {
+	background: rgb(25 28 33 / 28%);
+	backdrop-filter: blur(4px);
+}
+.app-project-success {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: var(--ds-bg-neutral);
+	font-size: 28px;
+}
+.app-project-progress h3 {
+	font-size: 22px;
+	font-weight: 600;
+}
+.app-quick-create,
+.app-project-wizard {
+	max-width: 760px;
+}
+.app-project-choice {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 18px;
+	border: 1px solid var(--ds-border);
+	border-radius: 8px;
+	cursor: pointer;
+}
+.app-project-choice:has(input:checked) {
+	border-color: var(--ds-border-focused);
+	background: var(--ds-bg-neutral);
+}
+.app-project-progress {
+	display: grid;
+	justify-items: center;
+	gap: 20px;
+	padding: 48px 16px;
+	text-align: center;
+}
+.app-progress-spinner {
+	width: 32px;
+	height: 32px;
+	border: 3px solid var(--ds-border);
+	border-top-color: var(--ds-text);
+	border-radius: 50%;
+	animation: spin 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+	.app-progress-spinner {
+		animation: none;
+	}
+}
+.app-popup {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	max-width: calc(100vw - 24px);
+	overflow: auto;
+	color: var(--ds-text, #171717);
+	background: var(--ds-surface, white);
+	border: 1px solid var(--ds-border, #e5e5e5);
+	border-radius: 10px;
+	padding: 4px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+}
+.app-popup [role^="menuitem"] {
+	width: 100%;
+	text-align: left;
+}
+.app-toasts {
+	position: fixed;
+	z-index: 100;
+	bottom: 24px;
+	right: 24px;
+	width: min(400px, calc(100vw - 32px));
+	display: grid;
+	gap: 12px;
+	max-height: 60dvh;
+	overflow-y: auto;
+}
+.app-toast {
+	position: relative;
+	padding: 16px 52px 16px 16px;
+	background: var(--ds-surface, white);
+	color: var(--ds-text, #171717);
+	border: 1px solid var(--ds-border, #e5e5e5);
+	border-radius: 10px;
+	box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+	font-size: 14px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.app-toast[data-kind="error"] {
+	border-left: 3px solid #b42318;
+}
+.app-toast[data-kind="success"] {
+	border-left: 3px solid #39703e;
+}
+.app-toast-description {
+	color: var(--ds-text-subtle, #666);
+	margin-top: 4px;
+}
+.app-toast button {
+	min-height: 44px;
+	text-decoration: underline;
+}
+.app-toast .app-toast-close {
+	position: absolute;
+	right: 4px;
+	top: 4px;
+	width: 44px;
+	font-size: 24px;
+	text-decoration: none;
+}
+
+html.jira {
+	--ds-text: #171717;
+	--ds-text-subtle: #595959;
+	--ds-text-subtlest: #666666;
+	--ds-link: #171717;
+	--ds-surface: #ffffff;
+	--ds-surface-sunken: #fafafa;
+	--ds-bg-neutral: #f5f5f5;
+	--ds-bg-neutral-hovered: #e8e8e8;
+	--ds-bg-selected: #ededed;
+	--ds-bg-selected-hovered: #e5e5e5;
+	--ds-brand: #111111;
+	--ds-brand-hovered: #000000;
+	--ds-border: #e5e5e5;
+	--ds-border-input: #e5e5e5;
+	--ds-border-focused: #527fa8;
+	--ds-shadow-overlay: 0 8px 24px rgb(0 0 0 / 12%);
+	--background: 0 0% 100%;
+	--foreground: 0 0% 9%;
+	--primary: 0 0% 7%;
+	--primary-foreground: 0 0% 98%;
+	--secondary: 0 0% 96%;
+	--secondary-foreground: 0 0% 9%;
+	--muted: 0 0% 96%;
+	--muted-foreground: 0 0% 35%;
+	--accent: 225 8% 20%;
+	--accent-foreground: 0 0% 98%;
+	--border: 0 0% 90%;
+	--input: 0 0% 52%;
+	--radius: 0.625rem;
+	--sidebar-w: 256px;
+}
+html.jira.jira-dark {
+	--ds-text: #fafafa;
+	--ds-text-subtle: #c2c2c2;
+	--ds-text-subtlest: #adadad;
+	--ds-link: #fafafa;
+	--ds-surface: #242528;
+	--ds-surface-sunken: #1d1e21;
+	--ds-bg-neutral: #262626;
+	--ds-bg-neutral-hovered: #383838;
+	--ds-bg-selected: #333333;
+	--ds-bg-selected-hovered: #404040;
+	--ds-brand: #111111;
+	--ds-brand-hovered: #000000;
+	--ds-border: #363636;
+	--ds-border-input: #454545;
+	--ds-border-focused: #8db9df;
+	--background: 225 5% 15%;
+	--foreground: 0 0% 98%;
+	--primary: 0 0% 7%;
+	--primary-foreground: 0 0% 98%;
+	--muted: 0 0% 15%;
+	--muted-foreground: 0 0% 76%;
+	--accent: 0 0% 98%;
+	--accent-foreground: 0 0% 9%;
+}
+html.jira body {
+	font-size: 14px;
+	line-height: 1.5;
+}
+html.jira :is(input, select, textarea):focus:not(#_):not(#_):not(#_) {
+	border-color: var(--ds-border-input) !important;
+	box-shadow: none !important;
+}
+html.jira :is(input, select, textarea)[aria-invalid="true"]:not(#_):not(#_):not(#_) {
+	border-color: var(--ds-icon-danger) !important;
+}
+html.jira[data-input-mode="keyboard"] :focus-visible:not(#_):not(#_):not(#_) {
+	outline: 2px solid var(--ds-border-focused) !important;
+	outline-offset: 2px;
+}
+html.jira[data-input-mode="pointer"] :focus:not(#_):not(#_):not(#_) {
+	outline: none !important;
+	box-shadow: none !important;
+}
+html.jira .search-field:focus-within:not(#_):not(#_) {
+	border-color: var(--ds-border-input) !important;
+	box-shadow: none !important;
+}
+html.jira .search-field:not([data-pointer="true"]):has(input:focus-visible):not(#_):not(#_) {
+	outline: 2px solid var(--ds-border-focused);
+	outline-offset: 2px;
+}
+html.jira .search-field input:focus:not(#_):not(#_):not(#_) {
+	outline: none !important;
+	box-shadow: none !important;
+}
+html.jira .workspace-switcher:focus:not(:focus-visible):not(#_):not(#_):not(#_) {
+	outline: none !important;
+	box-shadow: none !important;
+	border: 0 !important;
+}
+html.jira .workspace-switcher {
+	border: 0;
+	background: transparent;
+}
+html.jira .workspace-switcher:hover {
+	background: var(--ds-bg-neutral);
+}
+html.jira .app-header-wrap {
+	position: sticky;
+	top: 0;
+	z-index: 30;
+	background: var(--ds-surface);
+}
+html.jira .app-topbar > div {
+	min-height: 64px;
+	padding: 8px 16px;
+}
+html.jira .ds-sidebar {
+	top: var(--topbar-h);
+	height: calc(100dvh - var(--topbar-h));
+}
+html.jira .ds-main {
+	padding: 32px;
+	background: var(--ds-surface-sunken);
+	min-height: calc(100dvh - var(--topbar-h));
+}
+html.jira .ds-main > div {
+	max-width: 1280px;
+}
+html.jira main h1 {
+	font-size: 24px !important;
+	line-height: 32px !important;
+	font-weight: 700 !important;
+	letter-spacing: -0.025em;
+}
+html.jira main :is(h2, h3) {
+	line-height: 1.4;
+}
+html.jira .app-page-description {
+	max-width: 70ch;
+	margin-top: 8px;
+	color: var(--ds-text-subtle);
+	font-size: 14px;
+	line-height: 1.5;
+}
+html.jira .ds-page-header {
+	margin-bottom: 24px;
+}
+html.jira .ds-btn:not(#_):not(#_) {
+	min-height: 40px;
+	height: auto;
+	padding: 8px 14px;
+	border-radius: 10px !important;
+	font-weight: 500;
+}
+html.jira .ds-btn-primary:not(#_):not(#_) {
+	color: hsl(var(--primary-foreground)) !important;
+}
+html.jira .ds-btn:active:not(:disabled) {
+	transform: translateY(1px);
+}
+html.jira :is(.gdf-icon-btn, .ds-icon-btn):not(#_):not(#_) {
+	width: 44px;
+	height: 44px;
+	border-radius: 8px !important;
+}
+html.jira :is(.search-field, .jira-filter-btn):not(#_):not(#_) {
+	min-height: 40px;
+	height: auto;
+	border-radius: 10px !important;
+}
+html.jira
+	:is(
+		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
+				.gdf-bare
+			),
+		select,
+		textarea
+	):not(#_):not(#_):not(#_) {
+	border-radius: 8px !important;
+	min-height: 40px;
+	font-size: 14px;
+	line-height: 1.5;
+}
+html.jira select.workspace-switcher:not(#_):not(#_):not(#_) {
+	border: 0 !important;
+}
+html.jira .gdf-field-label {
+	font-size: 14px;
+	font-weight: 500;
+	margin-bottom: 6px;
+}
+html.jira .gdf-field-hint {
+	display: block;
+	font-size: 13px;
+	line-height: 1.5;
+	margin-top: 6px;
+}
+html.jira :is(.app-dialog, .app-popup):not(#_):not(#_):not(#_) {
+	border-radius: 14px !important;
+	background: var(--ds-surface) !important;
+	color: var(--ds-text);
+}
+html.jira .app-dialog {
+	padding: 24px;
+}
+html.jira .app-dialog h2 {
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+html.jira .app-popup .gdf-menu-item:not(#_):not(#_) {
+	min-height: 40px;
+	border-radius: 8px !important;
+}
+html.jira .app-popup .gdf-menu-item:hover {
+	background: var(--ds-bg-neutral);
+}
+html.jira .app-popup .gdf-menu-item:focus-visible:not(#_):not(#_):not(#_) {
+	outline: 2px solid var(--ds-border-focused) !important;
+	outline-offset: -2px;
+}
+html.jira .app-popup [aria-checked="true"] {
+	background: var(--ds-bg-selected);
+}
+html.jira .app-theme-options {
+	margin-top: 8px;
+	padding-top: 4px;
+	border-top: 1px solid var(--ds-border);
+}
+html.jira .jira-tabs {
+	max-width: 100%;
+	overflow-x: auto;
+	overflow-y: hidden;
+}
+html.jira .jira-tab {
+	min-height: 44px;
+	flex-shrink: 0;
+}
+html.jira main .jira-tab:not(#_):not(#_) {
+	margin-bottom: 0;
+}
+html.jira .app-project-card {
+	border: 1px solid var(--ds-border);
+	border-radius: 14px;
+	background: var(--ds-surface);
+	padding: 20px;
+}
+html.jira .app-project-card:hover {
+	border-color: var(--ds-border-input);
+}
+html.jira .app-project-card h3 {
+	font-size: 16px;
+	line-height: 1.4;
+}
+html.jira .app-project-card:hover svg {
+	color: var(--ds-text);
+}
+html.jira .jira-th {
+	min-height: 44px;
+	font-size: 13px;
+}
+html.jira .jira-td {
+	min-height: 48px;
+}
+html.jira .ds-nav-item:not(#_):not(#_) {
+	min-height: 44px;
+	border-radius: 8px !important;
+}
+html.jira .ds-nav-group:not(#_):not(#_) {
+	min-height: 44px;
+	color: var(--ds-text-subtle);
+}
+html.jira .app-empty-work {
+	border-top: 1px solid var(--ds-border);
+}
+html.jira .overview-minimal > section[aria-label="Ключевые показатели"] > .gdf-frame {
+	gap: 16px 24px;
+}
+html.jira .app-mini-calendar {
+	min-width: 0;
+}
+html.jira .vm-manager > form {
+	max-width: 880px;
+}
+html.jira .integrations-page form {
+	max-width: 800px;
+}
+html.jira main pre {
+	max-width: 100%;
+}
+html.jira .app-navigation-drawer:not(#_):not(#_):not(#_) {
+	margin: 0;
+	width: min(320px, calc(100vw - 32px));
+	max-width: none;
+	max-height: 100dvh;
+	height: 100dvh;
+	border-radius: 0 !important;
+	padding: 12px;
+}
+@media (max-width: 1023px) {
+	html.jira .ds-main {
+		padding: 24px;
+	}
+}
+@media (max-width: 767px) {
+	html.jira .ds-main {
+		padding: 24px 16px;
+	}
+	html.jira .app-topbar > div {
+		padding: 6px 8px;
+	}
+	html.jira .ds-btn:not(#_):not(#_) {
+		min-height: 44px;
+		white-space: normal;
+	}
+	html.jira .app-popup .gdf-menu-item:not(#_):not(#_) {
+		min-height: 44px;
+	}
+	html.jira
+		:is(
+			input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+					[type="file"]
+				):not(.gdf-bare),
+			select,
+			textarea
+		):not(#_):not(#_):not(#_) {
+		min-height: 44px;
+		font-size: 16px;
+	}
+	html.jira .workspace-switcher:not(#_):not(#_):not(#_) {
+		font-size: 13px;
+	}
+	html.jira .app-dialog {
+		padding: 20px;
+	}
+	.app-toasts {
+		right: 16px;
+		bottom: 16px;
+	}
+}

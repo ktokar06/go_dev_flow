@@ -3,7 +3,7 @@ import QuickCreate from "components/workitem/QuickCreate";
 import { Route as list } from "./defects";
 
 export const Route = defineRoute("/_authed/defects_/new")({
-	head: () => ({ meta: [{ title: "Новый баг-репорт — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новый баг-репорт - GoDevFlow" }] }),
 	validateSearch: (search) => ({
 		case: typeof search.case === "string" ? search.case : undefined,
 	}),
@@ -16,7 +16,10 @@ function NewDefect() {
 	return (
 		<>
 			<List />
-			<QuickCreate entity="Defect" initial={{ test_case_code: code || null }} />
+			<QuickCreate
+				entity="Defect"
+				initial={{ test_case_code: code || null }}
+			/>
 		</>
 	);
 }

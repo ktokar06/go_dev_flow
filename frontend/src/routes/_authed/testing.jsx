@@ -1,5 +1,9 @@
 import { useMemo } from "react";
-import { Link, defineRoute as createFileRoute, useNavigate } from "lib/navigation";
+import {
+	Link,
+	defineRoute as createFileRoute,
+	useNavigate,
+} from "lib/navigation";
 import { FlaskConical, PlayCircle, Plus } from "components/ui/icons";
 import { toast } from "lib/toast";
 import PageHeader from "components/common/PageHeader";
@@ -15,22 +19,16 @@ import { useCollection } from "hooks/useCollection";
 import { useAuth } from "lib/AuthContext";
 import { updateRecord } from "lib/records";
 import { PRIORITY, STREAM, TEST_RESULT } from "lib/labels";
+import { availableStreams } from "lib/roles";
 
 const TABS = [
 	{ id: "cases", label: "Тест-кейсы" },
 	{ id: "api", label: "API" },
 	{ id: "runs", label: "Прогоны" },
 ];
-const ROLE_STREAM = {
-	frontend: "frontend",
-	backend: "backend",
-	qa: "qa",
-	devops: "devops",
-	dba: "database",
-};
 
 export const Route = createFileRoute("/_authed/testing")({
-	head: () => ({ meta: [{ title: "Тестирование — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Тестирование - GoDevFlow" }] }),
 	validateSearch: (search) => ({
 		tab: TABS.some((t) => t.id === search.tab) ? search.tab : undefined,
 		stream: typeof search.stream === "string" ? search.stream : undefined,
@@ -43,16 +41,16 @@ function TestingPage() {
 	const { user } = useAuth();
 	const search = Route.useSearch();
 	const requestedTab = search.tab || "cases";
-	const tab =
-		(user?.role === "qa" || user?.role === "dba") && requestedTab !== "cases"
-			? "cases"
-			: requestedTab;
-	const ownStream = user?.role === "qa" ? null : ROLE_STREAM[user?.role] || null;
-	const canSeeAllStreams = user?.role === "admin" || user?.role === "team_lead";
-	const isQaOrDba = user?.role === "qa" || user?.role === "dba" || user?.role === "devops";
-	const stream = canSeeAllStreams ? (search.stream ?? "all") : ownStream;
+	const tab = requestedTab;
+	const streams = availableStreams(user);
+	const canSeeAllStreams = streams.length !== 1;
+	const stream = canSeeAllStreams ? (search.stream ?? "all") : streams[0];
 	const setSearch = (patch) =>
-		navigate({ to: "/testing", search: { ...search, ...patch }, replace: true });
+		navigate({
+			to: "/testing",
+			search: { ...search, ...patch },
+			replace: true,
+		});
 	const newRun = () => navigate({ to: "/testing/runs/new" });
 	const runs = useCollection("TestRun", { sort: "-started_at" });
 	const cases = useCollection("TestCase", { sort: "code" });
@@ -62,17 +60,24 @@ function TestingPage() {
 			cases.items.filter(
 				(item) =>
 					stream === "all" ||
-					(item.stream || (user?.role === "qa" ? "qa" : "")) === stream,
+					(item.stream || (user?.role === "qa" ? "qa" : "")) ===
+						stream,
 			),
 		[cases.items, stream, user?.role],
 	);
-	const failed = visible.filter((item) => item.last_result === "failed").length;
-	const passed = visible.filter((item) => item.last_result === "passed").length;
+	const failed = visible.filter(
+		(item) => item.last_result === "failed",
+	).length;
+	const passed = visible.filter(
+		(item) => item.last_result === "passed",
+	).length;
 
 	const setResult = async (testCase, last_result) => {
 		const previous = cases.items;
 		cases.setItems((items) =>
-			items.map((item) => (item.id === testCase.id ? { ...item, last_result } : item)),
+			items.map((item) =>
+				item.id === testCase.id ? { ...item, last_result } : item,
+			),
 		);
 		try {
 			await updateRecord("TestCase", testCase.id, { last_result });
@@ -81,7 +86,10 @@ function TestingPage() {
 					action: {
 						label: "Баг-репорт",
 						onClick: () =>
-							navigate({ to: "/defects/new", search: { case: testCase.code } }),
+							navigate({
+								to: "/defects/new",
+								search: { case: testCase.code },
+							}),
 					},
 				});
 		} catch (error) {
@@ -105,7 +113,11 @@ function TestingPage() {
 				</ActionButton>
 			</PageHeader>
 
-			<nav role="tablist" aria-label="Разделы тестирования" className="jira-tabs flex">
+			<nav
+				role="tablist"
+				aria-label="Разделы тестирования"
+				className="jira-tabs flex"
+			>
 				{TABS.map((item) => (
 					<button
 						key={item.id}
@@ -120,9 +132,9 @@ function TestingPage() {
 				))}
 			</nav>
 
-			{tab === "api" && !isQaOrDba && <ApiChecks />}
+			{tab === "api" && <ApiChecks />}
 
-			{tab === "runs" && !isQaOrDba && (
+			{tab === "runs" && (
 				<DataBoundary
 					loading={runs.loading}
 					error={runs.error}
@@ -133,7 +145,11 @@ function TestingPage() {
 						<EmptyState
 							icon={PlayCircle}
 							title="Прогонов пока нет"
-							action={<ActionButton onClick={newRun}>Записать прогон</ActionButton>}
+							action={
+								<ActionButton onClick={newRun}>
+									Записать прогон
+								</ActionButton>
+							}
 						/>
 					}
 				>
@@ -150,7 +166,9 @@ function TestingPage() {
 					<div className="flex flex-wrap items-center justify-end gap-1.5">
 						<span className="chip-ok">Пройдено {passed}</span>
 						<span className="chip-risk">Падают {failed}</span>
-						<span className="chip-idle">Всего {visible.length}</span>
+						<span className="chip-idle">
+							Всего {visible.length}
+						</span>
 					</div>
 					<DataBoundary
 						loading={cases.loading}
@@ -163,9 +181,13 @@ function TestingPage() {
 							<EmptyState
 								icon={FlaskConical}
 								title="Тест-кейсов нет"
-								hint="Создайте первый кейс — шаги станут чек-листом."
+								hint="Создайте первый кейс - шаги станут чек-листом."
 								action={
-									<ActionButton onClick={() => navigate({ to: "/testing/new" })}>
+									<ActionButton
+										onClick={() =>
+											navigate({ to: "/testing/new" })
+										}
+									>
 										<Plus /> Новый тест-кейс
 									</ActionButton>
 								}
@@ -178,7 +200,8 @@ function TestingPage() {
 								aria-label="Тест-кейсы"
 								className="jira-table"
 								style={{
-									"--cols": "minmax(300px,2fr) 130px 120px 150px 180px 170px",
+									"--cols":
+										"minmax(300px,2fr) 130px 120px 150px 180px 170px",
 								}}
 							>
 								<div role="row" className="jira-tr jira-thead">
@@ -190,7 +213,11 @@ function TestingPage() {
 										"Исполнитель",
 										"Результат",
 									].map((h) => (
-										<div key={h} role="columnheader" className="jira-th">
+										<div
+											key={h}
+											role="columnheader"
+											className="jira-th"
+										>
 											{h}
 										</div>
 									))}
@@ -201,7 +228,11 @@ function TestingPage() {
 										.filter((s) => s.trim()).length;
 									const done = (item.steps_done || []).length;
 									return (
-										<div key={item.id} role="row" className="jira-tr">
+										<div
+											key={item.id}
+											role="row"
+											className="jira-tr"
+										>
 											<div
 												role="gridcell"
 												className="jira-td jira-td-title gap-2"
@@ -211,28 +242,42 @@ function TestingPage() {
 												</span>
 												<Link
 													to="/testing/$testCaseId"
-													params={{ testCaseId: item.id }}
+													params={{
+														testCaseId: item.id,
+													}}
 													className="jira-key num shrink-0 text-[13px]"
 												>
 													{item.code}
 												</Link>
 												<Link
 													to="/testing/$testCaseId"
-													params={{ testCaseId: item.id }}
+													params={{
+														testCaseId: item.id,
+													}}
 													className="truncate text-[14px] text-[var(--ds-text)]"
 												>
 													{item.title}
 												</Link>
 											</div>
-											<div role="gridcell" className="jira-td">
+											<div
+												role="gridcell"
+												className="jira-td"
+											>
 												<span className="chip-idle">
-													{STREAM[item.stream]?.label || "QA"}
+													{STREAM[item.stream]
+														?.label || "QA"}
 												</span>
 											</div>
-											<div role="gridcell" className="jira-td">
+											<div
+												role="gridcell"
+												className="jira-td"
+											>
 												<StatusChip
 													map={PRIORITY}
-													value={item.priority || "medium"}
+													value={
+														item.priority ||
+														"medium"
+													}
 												/>
 											</div>
 											<div
@@ -247,32 +292,48 @@ function TestingPage() {
 												role="gridcell"
 												className="jira-td gap-2 text-[14px]"
 											>
-												<Avatar name={item.assignee_name} size={22} />
+												<Avatar
+													name={item.assignee_name}
+													size={22}
+												/>
 												<span className="truncate">
-													{item.assignee_name || "Не назначено"}
+													{item.assignee_name ||
+														"Не назначено"}
 												</span>
 											</div>
-											<div role="gridcell" className="jira-td">
+											<div
+												role="gridcell"
+												className="jira-td"
+											>
 												<InlineSelect
 													label={`Результат ${item.code}`}
-													value={item.last_result || "not_run"}
-													options={Object.entries(TEST_RESULT).map(
-														([value, meta]) => ({
-															value,
-															label: meta.label,
-															node: (
-																<StatusChip
-																	map={TEST_RESULT}
-																	value={value}
-																/>
-															),
-														}),
-													)}
-													onChange={(value) => setResult(item, value)}
+													value={
+														item.last_result ||
+														"not_run"
+													}
+													options={Object.entries(
+														TEST_RESULT,
+													).map(([value, meta]) => ({
+														value,
+														label: meta.label,
+														node: (
+															<StatusChip
+																map={
+																	TEST_RESULT
+																}
+																value={value}
+															/>
+														),
+													}))}
+													onChange={(value) =>
+														setResult(item, value)
+													}
 													renderValue={(current) => (
 														<StatusChip
 															map={TEST_RESULT}
-															value={current?.value}
+															value={
+																current?.value
+															}
 														/>
 													)}
 												/>

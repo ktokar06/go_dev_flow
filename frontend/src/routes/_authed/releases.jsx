@@ -10,7 +10,7 @@ import { releaseAction } from "api/releases";
 import { toast } from "lib/toast";
 
 export const Route = createFileRoute("/_authed/releases")({
-	head: () => ({ meta: [{ title: "Релизы — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Релизы - GoDevFlow" }] }),
 	component: ReleasesPage,
 });
 
@@ -25,8 +25,12 @@ function ReleasesPage() {
 	} = useCollection("Release", { sort: "-created_date" });
 
 	const stats = useMemo(() => {
-		const deployed = releases.filter((release) => release.status === "deployed").length;
-		const blocked = releases.filter((release) => release.status === "blocked").length;
+		const deployed = releases.filter(
+			(release) => release.status === "deployed",
+		).length;
+		const blocked = releases.filter(
+			(release) => release.status === "blocked",
+		).length;
 		return { deployed, blocked };
 	}, [releases]);
 
@@ -68,17 +72,24 @@ function ReleasesPage() {
 			</PageHeader>
 
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="chip-idle">Всего релизов: {releases.length}</span>
+				<span className="chip-idle">
+					Всего релизов: {releases.length}
+				</span>
 				<span className="chip-ok">В Production: {stats.deployed}</span>
 				{stats.blocked > 0 && (
-					<span className="chip-risk">Заблокировано: {stats.blocked}</span>
+					<span className="chip-risk">
+						Заблокировано: {stats.blocked}
+					</span>
 				)}
 			</div>
 
 			{loading ? (
 				<div className="grid gap-4 xl:grid-cols-2">
 					{[0, 1, 2].map((key) => (
-						<div key={key} className="h-64 animate-pulse rounded-2xl bg-muted/60" />
+						<div
+							key={key}
+							className="h-64 animate-pulse rounded-2xl bg-muted/60"
+						/>
 					))}
 				</div>
 			) : releases.length === 0 ? (

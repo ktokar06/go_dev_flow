@@ -1,5 +1,9 @@
 import StatusChip from "components/common/StatusChip";
-import { FieldRow, InlineSelect, PersonSelect } from "components/workitem/InlineField";
+import {
+	FieldRow,
+	InlineSelect,
+	PersonSelect,
+} from "components/workitem/InlineField";
 import { Avatar } from "components/workitem/IssueBits";
 import { PRIORITY, STREAM, TEST_RESULT } from "lib/labels";
 import { formatDate } from "lib/format";
@@ -8,7 +12,13 @@ const toOptions = (map) =>
 	Object.entries(map).map(([value, item]) => ({ value, label: item.label }));
 const TYPES = { manual: { label: "Ручной" }, automated: { label: "Автотест" } };
 
-export default function TestCaseFields({ testCase, projects, members, tasks, onChange }) {
+export default function TestCaseFields({
+	testCase,
+	projects,
+	members,
+	tasks,
+	onChange,
+}) {
 	return (
 		<aside className="space-y-4">
 			<InlineSelect
@@ -29,20 +39,24 @@ export default function TestCaseFields({ testCase, projects, members, tasks, onC
 				<div className="ds-details-head">Сведения</div>
 				<dl className="ds-details-body">
 					<FieldRow label="ID">
-						<span className="num py-1 text-[14px]">{testCase.code}</span>
+						<span className="num py-1 text-[14px]">
+							{testCase.code}
+						</span>
 					</FieldRow>
 					<FieldRow label="Исполнитель">
 						<PersonSelect
 							label="Исполнитель"
 							value={testCase.assignee_name}
 							members={members}
-							onChange={(v) => onChange({ assignee_name: v || null })}
+							onChange={(v) =>
+								onChange({ assignee_name: v || null })
+							}
 						/>
 					</FieldRow>
 					<FieldRow label="Автор">
 						<span className="flex items-center gap-2 py-1 text-[14px]">
 							<Avatar name={testCase.author_name} size={24} />
-							{testCase.author_name || "—"}
+							{testCase.author_name || "-"}
 						</span>
 					</FieldRow>
 					<FieldRow label="Тип">
@@ -65,8 +79,13 @@ export default function TestCaseFields({ testCase, projects, members, tasks, onC
 						<InlineSelect
 							label="Направление"
 							value={testCase.stream || ""}
-							options={[{ value: "", label: "Общий" }, ...toOptions(STREAM)]}
-							onChange={(stream) => onChange({ stream: stream || null })}
+							options={[
+								{ value: "", label: "Общий" },
+								...toOptions(STREAM),
+							]}
+							onChange={(stream) =>
+								onChange({ stream: stream || null })
+							}
 						/>
 					</FieldRow>
 					<FieldRow label="Проект">
@@ -76,9 +95,14 @@ export default function TestCaseFields({ testCase, projects, members, tasks, onC
 							searchable
 							options={[
 								{ value: "", label: "Без проекта" },
-								...projects.map((p) => ({ value: p.id, label: p.name })),
+								...projects.map((p) => ({
+									value: p.id,
+									label: p.name,
+								})),
 							]}
-							onChange={(v) => onChange({ project_id: v || null })}
+							onChange={(v) =>
+								onChange({ project_id: v || null })
+							}
 						/>
 					</FieldRow>
 					<FieldRow label="Задача">
@@ -93,7 +117,9 @@ export default function TestCaseFields({ testCase, projects, members, tasks, onC
 									label: `${t.issue_key} · ${t.title}`,
 								})),
 							]}
-							onChange={(v) => onChange({ linked_task_id: v || null })}
+							onChange={(v) =>
+								onChange({ linked_task_id: v || null })
+							}
 						/>
 					</FieldRow>
 				</dl>

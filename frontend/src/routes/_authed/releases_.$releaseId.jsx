@@ -19,9 +19,10 @@ import { useAuth } from "lib/AuthContext";
 import { hasPermission } from "lib/roles";
 import { toast } from "lib/toast";
 import { progressTone } from "lib/progress";
+import { useFeatureAvailability } from "hooks/useFeatureAvailability";
 
 export const Route = createFileRoute("/_authed/releases_/$releaseId")({
-	head: () => ({ meta: [{ title: "Релиз — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Релиз - GoDevFlow" }] }),
 	component: ReleaseDetailPage,
 });
 
@@ -34,14 +35,20 @@ const CHECK_STYLE = {
 
 function ReleaseDetailPage() {
 	const { user } = useAuth();
+	const delivery = useFeatureAvailability("release_delivery");
 	const { releaseId } = Route.useParams();
-	const { items: releases, loading, reload } = useCollection("Release", { id: releaseId });
+	const {
+		items: releases,
+		loading,
+		reload,
+	} = useCollection("Release", { id: releaseId });
 	const { items: members } = useCollection("TeamMember", { sort: "name" });
 	const [busy, setBusy] = useState(false);
 
 	const release = releases.find((item) => item.id === releaseId);
 
-	if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />;
+	if (loading)
+		return <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />;
 
 	if (!release) {
 		return (
@@ -62,7 +69,8 @@ function ReleaseDetailPage() {
 
 	const checks = releaseChecks(release);
 	const failed = checks.filter((check) => check.status === "failed").length;
-	const allPassed = checks.length > 0 && checks.every((check) => check.status === "passed");
+	const allPassed =
+		checks.length > 0 && checks.every((check) => check.status === "passed");
 	const deployed = release.status === "deployed";
 
 	const recompute = async () => {
@@ -101,19 +109,26 @@ function ReleaseDetailPage() {
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<p className="eyebrow">
-						{release.version} · {release.project_name || "Проект"} · #
-						{release.id.slice(0, 8)}
+						{release.version} · {release.project_name || "Проект"} ·
+						#{release.id.slice(0, 8)}
 					</p>
 					<h1 className="mt-1 text-[20px] font-semibold leading-tight tracking-tight">
 						{release.name || "Без названия"}
 					</h1>
 					<div className="mt-2 flex flex-wrap items-center gap-1.5">
-						<StatusChip map={RELEASE_STATUS} value={release.status} />
+						<StatusChip
+							map={RELEASE_STATUS}
+							value={release.status}
+						/>
 						{release.environment && (
-							<span className="chip-idle">{release.environment}</span>
+							<span className="chip-idle">
+								{release.environment}
+							</span>
 						)}
 						{release.owner_name && (
-							<span className="chip-idle">Владелец: {release.owner_name}</span>
+							<span className="chip-idle">
+								Владелец: {release.owner_name}
+							</span>
 						)}
 					</div>
 				</div>
@@ -123,7 +138,9 @@ function ReleaseDetailPage() {
 				<div className="space-y-3">
 					<section className="panel p-4">
 						<div className="flex flex-wrap items-center justify-between gap-2">
-							<h3 className="text-[13px] font-semibold">Готовность релиза</h3>
+							<h3 className="text-[13px] font-semibold">
+								Готовность релиза
+							</h3>
 							<span className="num text-[19px] font-semibold leading-none">
 								{release.readiness ?? 0}%
 							</span>
@@ -131,12 +148,15 @@ function ReleaseDetailPage() {
 						<ProgressBar
 							className="mt-3"
 							value={release.readiness ?? 0}
-							tone={progressTone(release.readiness ?? 0, failed > 0)}
+							tone={progressTone(
+								release.readiness ?? 0,
+								failed > 0,
+							)}
 							label="Quality Gate"
 							hint={`${checks.length - failed}/${checks.length} проверок`}
 						/>
 						<p className="mt-2 text-[11px] text-muted-foreground">
-							Окружение: {release.environment || "—"} · цель{" "}
+							Окружение: {release.environment || "-"} · цель{" "}
 							{formatDate(release.target_date)}
 							{release.deployed_at
 								? ` · выкачен ${formatDate(release.deployed_at, "d MMM yyyy, HH:mm")}`
@@ -147,7 +167,11 @@ function ReleaseDetailPage() {
 								variant="outline"
 								size="sm"
 								onClick={recompute}
-								disabled={busy || !hasPermission(user, "run_quality_gate")}
+								disabled={
+									busy ||
+									!delivery.available ||
+									!hasPermission(user, "run_quality_gate")
+								}
 							>
 								<RefreshCw className="h-3 w-3" />
 								Проверить Quality Gate
@@ -157,23 +181,38 @@ function ReleaseDetailPage() {
 								onClick={deploy}
 								disabled={
 									busy ||
+									!delivery.available ||
 									deployed ||
 									!allPassed ||
 									!hasPermission(user, "deploy_production")
 								}
 							>
 								<Rocket className="h-3 w-3" />
-								{deployed ? "В Production" : "Выкатить в Production"}
+								{deployed
+									? "В Production"
+									: "Выкатить в Production"}
 							</ActionButton>
 						</div>
+						{!delivery.available && (
+							<p
+								role="status"
+								className="mt-2 text-sm text-muted-foreground"
+							>
+								{delivery.reason}
+							</p>
+						)}
 					</section>
 
 					<section className="panel p-4">
-						<h3 className="text-[13px] font-semibold">Проверки Quality Gate</h3>
+						<h3 className="text-[13px] font-semibold">
+							Проверки Quality Gate
+						</h3>
 						<div className="mt-3 space-y-2">
 							{checks.length === 0 && (
 								<p className="text-[11.5px] text-muted-foreground">
-									Проверки ещё не рассчитаны — запустите Quality Gate.
+									{delivery.available
+										? "Проверки ещё не рассчитаны - запустите Quality Gate."
+										: "Результатов Quality Gate пока нет."}
 								</p>
 							)}
 							{checks.map((check, index) => {
@@ -206,9 +245,13 @@ function ReleaseDetailPage() {
 					</section>
 
 					<section className="panel p-4">
-						<h3 className="text-[13px] font-semibold">Описание релиза</h3>
+						<h3 className="text-[13px] font-semibold">
+							Описание релиза
+						</h3>
 						<p className="mt-2 whitespace-pre-line text-[12.5px] leading-relaxed text-foreground/85">
-							{release.description || release.notes || "Описание не заполнено."}
+							{release.description ||
+								release.notes ||
+								"Описание не заполнено."}
 						</p>
 					</section>
 
@@ -240,21 +283,34 @@ function ReleaseDetailPage() {
 						<div className="mt-2 space-y-2 text-[11px] text-muted-foreground">
 							<p>
 								Проверок:{" "}
-								<span className="num text-foreground">{checks.length}</span>
+								<span className="num text-foreground">
+									{checks.length}
+								</span>
 							</p>
 							<p>
 								Пройдено:{" "}
 								<span className="num text-foreground">
-									{checks.filter((check) => check.status === "passed").length}
+									{
+										checks.filter(
+											(check) =>
+												check.status === "passed",
+										).length
+									}
 								</span>
 							</p>
 							<p>
-								Ошибок: <span className="num text-foreground">{failed}</span>
+								Ошибок:{" "}
+								<span className="num text-foreground">
+									{failed}
+								</span>
 							</p>
 							<p>
 								Создан:{" "}
 								<span className="text-foreground">
-									{formatDate(release.created_date, "d MMM yyyy, HH:mm")}
+									{formatDate(
+										release.created_date,
+										"d MMM yyyy, HH:mm",
+									)}
 								</span>
 							</p>
 						</div>

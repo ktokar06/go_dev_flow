@@ -13,7 +13,13 @@ const GROUPS = [
 		label: "Аккаунт и данные",
 		prefix: API_PREFIX,
 		checks: [
-			{ id: "me", method: "GET", path: "/auth/me", expect: 200, title: "Текущая сессия" },
+			{
+				id: "me",
+				method: "GET",
+				path: "/auth/me",
+				expect: 200,
+				title: "Текущая сессия",
+			},
 			{
 				id: "anon",
 				method: "GET",
@@ -133,14 +139,21 @@ export default function ApiChecks({ index = 0 }) {
 	const [results, setResults] = useState({});
 	const [running, setRunning] = useState(() => new Set());
 	const all = GROUPS.flatMap((group) =>
-		group.checks.map((check) => ({ group, check, key: `${group.key}:${check.id}` })),
+		group.checks.map((check) => ({
+			group,
+			check,
+			key: `${group.key}:${check.id}`,
+		})),
 	);
 	const done = all.filter((item) => results[item.key]);
 	const passed = done.filter((item) => results[item.key].ok).length;
 	const busy = running.size > 0;
 
 	const execute = async (items) => {
-		setRunning((current) => new Set([...current, ...items.map((item) => item.key)]));
+		setRunning(
+			(current) =>
+				new Set([...current, ...items.map((item) => item.key)]),
+		);
 		await Promise.all(
 			items.map(async (item) => {
 				const result = await runCheck(item.group.prefix, item.check);
@@ -162,7 +175,10 @@ export default function ApiChecks({ index = 0 }) {
 			hint="Живые запросы к Frontend и Backend API: ожидаемый статус, время ответа и тело."
 			action={
 				<>
-					<span aria-live="polite" className="num text-[13px] text-muted-foreground">
+					<span
+						aria-live="polite"
+						className="num text-[13px] text-muted-foreground"
+					>
 						{done.length
 							? `${passed}/${done.length} пройдено`
 							: `${all.length} проверок`}
@@ -182,12 +198,16 @@ export default function ApiChecks({ index = 0 }) {
 		>
 			<div className="grid gap-6 lg:grid-cols-2">
 				{GROUPS.map((group) => {
-					const items = all.filter((item) => item.group.key === group.key);
+					const items = all.filter(
+						(item) => item.group.key === group.key,
+					);
 					return (
 						<div key={group.key} className="gdf-outline min-w-0">
 							<div className="gdf-outline-b flex items-center justify-between gap-3 px-4 py-3">
 								<div className="min-w-0">
-									<h3 className="text-[15px] font-medium">{group.label}</h3>
+									<h3 className="text-[15px] font-medium">
+										{group.label}
+									</h3>
 									<p className="num truncate text-[12px] text-muted-foreground">
 										{group.prefix}
 									</p>
@@ -222,7 +242,8 @@ export default function ApiChecks({ index = 0 }) {
 														{check.title}
 													</span>
 													<span className="num block truncate text-[12px] text-muted-foreground">
-														{check.path} · ждём {check.expect}
+														{check.path} · ждём{" "}
+														{check.expect}
 													</span>
 												</span>
 												{result && (
@@ -237,7 +258,15 @@ export default function ApiChecks({ index = 0 }) {
 												/>
 												<button
 													type="button"
-													onClick={() => execute([{ group, check, key }])}
+													onClick={() =>
+														execute([
+															{
+																group,
+																check,
+																key,
+															},
+														])
+													}
 													disabled={running.has(key)}
 													aria-label={`Запустить: ${check.title}`}
 													className="gdf-icon-btn h-9 w-9 disabled:opacity-45"

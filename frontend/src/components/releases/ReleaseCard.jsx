@@ -35,14 +35,20 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 						<span className="num rounded border border-border px-1.5 py-0.5 text-[10.5px] font-medium">
 							{release.version}
 						</span>
-						<StatusChip map={RELEASE_STATUS} value={release.status} />
+						<StatusChip
+							map={RELEASE_STATUS}
+							value={release.status}
+						/>
 					</div>
 					<h3 className="mt-1.5 text-[14px] font-semibold">
 						{release.name || "Без названия"}
 					</h3>
 					<p className="text-[11px] text-muted-foreground">
-						{release.project_name} · цель {formatDate(release.target_date)}
-						{release.deployed_at ? ` · выкачен ${formatDate(release.deployed_at)}` : ""}
+						{release.project_name} · цель{" "}
+						{formatDate(release.target_date)}
+						{release.deployed_at
+							? ` · выкачен ${formatDate(release.deployed_at)}`
+							: ""}
 					</p>
 				</Link>
 
@@ -51,7 +57,9 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 						<p className="num text-[20px] font-semibold leading-none">
 							{release.readiness ?? 0}%
 						</p>
-						<p className="text-[10px] text-muted-foreground">готовность</p>
+						<p className="text-[10px] text-muted-foreground">
+							готовность
+						</p>
 					</div>
 				</div>
 			</div>
@@ -63,7 +71,9 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 							? "h-full rounded-full status-danger"
 							: "h-full rounded-full status-success"
 					}
-					style={{ width: `${Math.min(release.readiness ?? 0, 100)}%` }}
+					style={{
+						width: `${Math.min(release.readiness ?? 0, 100)}%`,
+					}}
 				/>
 			</div>
 
@@ -71,7 +81,10 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 				{checks.map((check, index) => {
 					const Icon = CHECK_ICON[check.status] || Clock;
 					return (
-						<div key={`${check.label}-${index}`} className="flex items-start gap-2">
+						<div
+							key={`${check.label}-${index}`}
+							className="flex items-start gap-2"
+						>
 							<Icon
 								className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${CHECK_STYLE[check.status] || CHECK_STYLE.pending}`}
 							/>
@@ -88,7 +101,7 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 				})}
 				{checks.length === 0 && (
 					<p className="text-[11px] text-muted-foreground">
-						Проверки ещё не рассчитаны — запустите Quality Gate.
+						Проверки ещё не рассчитаны - запустите Quality Gate.
 					</p>
 				)}
 			</div>
@@ -107,7 +120,10 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 					size="sm"
 					onClick={() => onDeploy(release)}
 					disabled={
-						busy || deployed || !allPassed || !hasPermission(user, "deploy_production")
+						busy ||
+						deployed ||
+						!allPassed ||
+						!hasPermission(user, "deploy_production")
 					}
 					title={
 						allPassed
@@ -119,7 +135,9 @@ export default function ReleaseCard({ release, onRecompute, onDeploy, busy }) {
 					{deployed ? "В Production" : "Выкатить в Production"}
 				</ActionButton>
 				{release.notes && (
-					<p className="w-full text-[10.5px] text-muted-foreground">{release.notes}</p>
+					<p className="w-full text-[10.5px] text-muted-foreground">
+						{release.notes}
+					</p>
 				)}
 			</div>
 		</article>

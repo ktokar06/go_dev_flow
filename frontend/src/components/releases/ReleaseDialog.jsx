@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Field, SelectInput, TextArea, TextInput } from "components/common/FormFields";
+import {
+	Field,
+	SelectInput,
+	TextArea,
+	TextInput,
+} from "components/common/FormFields";
 import ActionButton from "components/common/ActionButton";
 import { createRecord } from "lib/records";
 import { RELEASE_STATUS, options } from "lib/labels";
@@ -13,7 +18,12 @@ const EMPTY = {
 	notes: "",
 };
 
-export default function ReleaseDialog({ open, onOpenChange, projects = [], onCreated }) {
+export default function ReleaseDialog({
+	open,
+	onOpenChange,
+	projects = [],
+	onCreated,
+}) {
 	const [form, setForm] = useState(EMPTY);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -24,7 +34,8 @@ export default function ReleaseDialog({ open, onOpenChange, projects = [], onCre
 		}
 	}, [open, projects, form.project_id]);
 
-	const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+	const set = (key) => (event) =>
+		setForm({ ...form, [key]: event.target.value });
 
 	const submit = async (event) => {
 		event.preventDefault();
@@ -32,7 +43,9 @@ export default function ReleaseDialog({ open, onOpenChange, projects = [], onCre
 		setError("");
 		setBusy(true);
 		try {
-			const project = projects.find((item) => item.id === form.project_id);
+			const project = projects.find(
+				(item) => item.id === form.project_id,
+			);
 			await createRecord("Release", {
 				...form,
 				project_name: project?.name || "",
@@ -87,7 +100,11 @@ export default function ReleaseDialog({ open, onOpenChange, projects = [], onCre
 					/>
 				</Field>
 				<Field label="Целевая дата">
-					<TextInput type="date" value={form.target_date} onChange={set("target_date")} />
+					<TextInput
+						type="date"
+						value={form.target_date}
+						onChange={set("target_date")}
+					/>
 				</Field>
 				<div className="sm:col-span-2">
 					<Field label="Заметки">
@@ -99,7 +116,10 @@ export default function ReleaseDialog({ open, onOpenChange, projects = [], onCre
 					</Field>
 				</div>
 				{error && (
-					<p role="alert" className="text-sm text-red-600 sm:col-span-2">
+					<p
+						role="alert"
+						className="text-sm text-red-600 sm:col-span-2"
+					>
 						{error}
 					</p>
 				)}
@@ -111,7 +131,10 @@ export default function ReleaseDialog({ open, onOpenChange, projects = [], onCre
 					>
 						Отмена
 					</ActionButton>
-					<ActionButton type="submit" disabled={busy || !form.version.trim()}>
+					<ActionButton
+						type="submit"
+						disabled={busy || !form.version.trim()}
+					>
 						{busy ? "Сохраняем…" : "Создать релиз"}
 					</ActionButton>
 				</div>

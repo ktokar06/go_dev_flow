@@ -7,9 +7,13 @@ import AttachmentList from "components/files/AttachmentList";
 import AttachmentPicker from "components/files/AttachmentPicker";
 import { ErrorState, LoadingState } from "components/common/States";
 import IssueActivity from "components/workitem/IssueActivity";
-import FeaturePlaceholder from "components/common/FeaturePlaceholder";
 import DetailSection from "components/workitem/DetailSection";
-import { FieldRow, InlineSelect, InlineText, PersonSelect } from "components/workitem/InlineField";
+import {
+	FieldRow,
+	InlineSelect,
+	InlineText,
+	PersonSelect,
+} from "components/workitem/InlineField";
 import { Avatar } from "components/workitem/IssueBits";
 import { useCollection } from "hooks/useCollection";
 import { useAuth } from "lib/AuthContext";
@@ -18,7 +22,7 @@ import { DEFECT_SEVERITY, DEFECT_STATUS, STREAM } from "lib/labels";
 import { formatDate } from "lib/format";
 
 export const Route = createFileRoute("/_authed/defects_/$defectId")({
-	head: () => ({ meta: [{ title: "Дефект — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Дефект - GoDevFlow" }] }),
 	component: DefectPage,
 });
 
@@ -35,14 +39,22 @@ function DefectPage() {
 	const { items: projects } = useCollection("Project", { sort: "name" });
 	const { items: members } = useCollection("TeamMember", { sort: "name" });
 	const { items: cases } = useCollection("TestCase", { sort: "code" });
-	const { items: comments, reload: reloadComments } = useCollection("DefectComment", {
-		filter,
+	const historyData = useCollection("DefectHistory", {
+		filter: { defect_id: defectId },
 		filterKey: defectId,
 	});
+	const { items: comments, reload: reloadComments } = useCollection(
+		"DefectComment",
+		{
+			filter,
+			filterKey: defectId,
+		},
+	);
 
 	const defect = defects.items.find((item) => item.id === defectId);
 
-	if (defects.loading) return <LoadingState rows={6} label="Загружаем дефект…" />;
+	if (defects.loading)
+		return <LoadingState rows={6} label="Загружаем дефект…" />;
 	if (defects.error)
 		return (
 			<ErrorState
@@ -69,7 +81,9 @@ function DefectPage() {
 		const previous = defects.items;
 		const next = { ...patch, updated_date: new Date().toISOString() };
 		defects.setItems((items) =>
-			items.map((item) => (item.id === defect.id ? { ...item, ...next } : item)),
+			items.map((item) =>
+				item.id === defect.id ? { ...item, ...next } : item,
+			),
 		);
 		try {
 			await updateRecord("Defect", defect.id, next);
@@ -79,7 +93,11 @@ function DefectPage() {
 		}
 	};
 	const comment = async (body) => {
-		await createRecord("DefectComment", { defect_id: defect.id, author_name: author, body });
+		await createRecord("DefectComment", {
+			defect_id: defect.id,
+			author_name: author,
+			body,
+		});
 		await reloadComments();
 	};
 
@@ -114,7 +132,8 @@ function DefectPage() {
 						<Bug className="h-2.5 w-2.5" />
 					</span>
 					<span className="num">
-						{defect.issue_key || `BUG-${defect.id.slice(0, 4).toUpperCase()}`}
+						{defect.issue_key ||
+							`BUG-${defect.id.slice(0, 4).toUpperCase()}`}
 					</span>
 				</span>
 			</nav>
@@ -126,14 +145,25 @@ function DefectPage() {
 						<InlineText
 							label="Название"
 							value={defect.title}
-							onSave={(title) => title.trim() && change({ title: title.trim() })}
+							onSave={(title) =>
+								title.trim() && change({ title: title.trim() })
+							}
 							className="!text-[24px] !font-semibold !leading-[28px]"
 						/>
 						<div className="mt-2 flex flex-wrap items-center gap-2">
-							<StatusChip map={DEFECT_SEVERITY} value={defect.severity} />
-							{defect.build && <span className="chip-idle">{defect.build}</span>}
+							<StatusChip
+								map={DEFECT_SEVERITY}
+								value={defect.severity}
+							/>
+							{defect.build && (
+								<span className="chip-idle">
+									{defect.build}
+								</span>
+							)}
 							{defect.environment && (
-								<span className="chip-idle">{defect.environment}</span>
+								<span className="chip-idle">
+									{defect.environment}
+								</span>
 							)}
 						</div>
 					</div>
@@ -163,7 +193,9 @@ function DefectPage() {
 					<DetailSection
 						title="Тестовые данные"
 						value={defect.test_data}
-						placeholder={"Логин: qa.user@company.dev\nСумма: 1 500 ₽"}
+						placeholder={
+							"Логин: qa.user@company.dev\nСумма: 1 500 ₽"
+						}
 						onSave={(test_data) => change({ test_data })}
 						mono
 					/>
@@ -197,12 +229,13 @@ function DefectPage() {
 							attachments={defect.attachments || []}
 							onChange={(attachments) => change({ attachments })}
 						/>
-						<AttachmentList attachments={defect.attachments || []} />
+						<AttachmentList
+							attachments={defect.attachments || []}
+						/>
 					</section>
-					<FeaturePlaceholder title="История изменений" description="Сохранение истории пока не поддерживается API." />
 					<IssueActivity
 						comments={comments}
-						historyAvailable={false}
+						history={historyData.items}
 						currentUser={author}
 						onComment={comment}
 					/>
@@ -214,7 +247,12 @@ function DefectPage() {
 						value={defect.status || "open"}
 						options={toOptions(DEFECT_STATUS).map((o) => ({
 							...o,
-							node: <StatusChip map={DEFECT_STATUS} value={o.value} />,
+							node: (
+								<StatusChip
+									map={DEFECT_STATUS}
+									value={o.value}
+								/>
+							),
 						}))}
 						onChange={(status) => change({ status })}
 						renderValue={(current) => (
@@ -234,8 +272,11 @@ function DefectPage() {
 							</FieldRow>
 							<FieldRow label="Автор">
 								<span className="flex items-center gap-2 py-1 text-[14px]">
-									<Avatar name={defect.author_name} size={24} />
-									{defect.author_name || "—"}
+									<Avatar
+										name={defect.author_name}
+										size={24}
+									/>
+									{defect.author_name || "-"}
 								</span>
 							</FieldRow>
 							<FieldRow label="Исполнитель">
@@ -243,20 +284,34 @@ function DefectPage() {
 									label="Исполнитель"
 									value={defect.assignee_name}
 									members={memberNames}
-									onChange={(v) => change({ assignee_name: v || null })}
+									onChange={(v) =>
+										change({ assignee_name: v || null })
+									}
 								/>
 							</FieldRow>
 							<FieldRow label="Серьёзность">
 								<InlineSelect
 									label="Серьёзность"
 									value={defect.severity || "minor"}
-									options={toOptions(DEFECT_SEVERITY).map((o) => ({
-										...o,
-										node: <StatusChip map={DEFECT_SEVERITY} value={o.value} />,
-									}))}
-									onChange={(severity) => change({ severity })}
+									options={toOptions(DEFECT_SEVERITY).map(
+										(o) => ({
+											...o,
+											node: (
+												<StatusChip
+													map={DEFECT_SEVERITY}
+													value={o.value}
+												/>
+											),
+										}),
+									)}
+									onChange={(severity) =>
+										change({ severity })
+									}
 									renderValue={(c) => (
-										<StatusChip map={DEFECT_SEVERITY} value={c?.value} />
+										<StatusChip
+											map={DEFECT_SEVERITY}
+											value={c?.value}
+										/>
 									)}
 								/>
 							</FieldRow>
@@ -264,8 +319,13 @@ function DefectPage() {
 								<InlineSelect
 									label="Направление"
 									value={defect.stream || ""}
-									options={[{ value: "", label: "Общий" }, ...toOptions(STREAM)]}
-									onChange={(stream) => change({ stream: stream || null })}
+									options={[
+										{ value: "", label: "Общий" },
+										...toOptions(STREAM),
+									]}
+									onChange={(stream) =>
+										change({ stream: stream || null })
+									}
 								/>
 							</FieldRow>
 							<FieldRow label="Проект">
@@ -275,9 +335,14 @@ function DefectPage() {
 									searchable
 									options={[
 										{ value: "", label: "Без проекта" },
-										...projects.map((p) => ({ value: p.id, label: p.name })),
+										...projects.map((p) => ({
+											value: p.id,
+											label: p.name,
+										})),
 									]}
-									onChange={(v) => change({ project_id: v || null })}
+									onChange={(v) =>
+										change({ project_id: v || null })
+									}
 								/>
 							</FieldRow>
 							<FieldRow label="Сборка">
@@ -296,9 +361,14 @@ function DefectPage() {
 										{ value: "", label: "Не указано" },
 										{ value: "dev", label: "dev" },
 										{ value: "stage", label: "stage" },
-										{ value: "production", label: "production" },
+										{
+											value: "production",
+											label: "production",
+										},
 									]}
-									onChange={(v) => change({ environment: v || null })}
+									onChange={(v) =>
+										change({ environment: v || null })
+									}
 								/>
 							</FieldRow>
 							<FieldRow label="Тест-кейс">
@@ -313,7 +383,9 @@ function DefectPage() {
 											label: `${c.code} · ${c.title}`,
 										})),
 									]}
-									onChange={(v) => change({ test_case_code: v || null })}
+									onChange={(v) =>
+										change({ test_case_code: v || null })
+									}
 								/>
 							</FieldRow>
 							<FieldRow label="Задача">
@@ -328,7 +400,9 @@ function DefectPage() {
 											label: `${t.issue_key} · ${t.title}`,
 										})),
 									]}
-									onChange={(v) => change({ linked_task_id: v || null })}
+									onChange={(v) =>
+										change({ linked_task_id: v || null })
+									}
 								/>
 							</FieldRow>
 						</dl>
@@ -343,7 +417,8 @@ function DefectPage() {
 						</Link>
 					)}
 					<p className="text-[12px] text-[var(--ds-text-subtlest)]">
-						Создан {formatDate(defect.created_date, "d MMM yyyy, HH:mm")}
+						Создан{" "}
+						{formatDate(defect.created_date, "d MMM yyyy, HH:mm")}
 						{defect.updated_date
 							? ` · обновлён ${formatDate(defect.updated_date, "d MMM yyyy, HH:mm")}`
 							: ""}

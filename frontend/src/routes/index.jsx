@@ -1,17 +1,27 @@
 import { Link, defineRoute as createFileRoute } from "lib/navigation";
+import ProductDemo from "components/common/ProductDemo";
 
 export const Route = createFileRoute("/")({
-	head: () => ({ meta: [{ title: "GoDevFlow — полный цикл разработки" }] }),
+	head: () => ({ meta: [{ title: "GoDevFlow - полный цикл разработки" }] }),
 	component: LandingPage,
 });
 
 const ROLES = [
-	["TL", "Team Lead", "Доска команды, ревью архитектуры, планирование спринта."],
-	["BE", "Backend", "API, сервисы, интеграции Kafka и n8n, свои задачи и баги."],
-	["FE", "Frontend", "Экраны, доступность, сборки в Jenkins, баги интерфейса."],
-	["QA", "QA", "Тест-кейсы, чек-листы, баг-репорты, API-проверки, Quality Gate."],
-	["DO", "DevOps", "CI/CD, окружения, мониторинг, выкат и откат релизов."],
-	["DB", "DBA", "Схема данных, миграции, индексы, бэкапы и производительность БД."],
+	[
+		"TL",
+		"Team Lead",
+		"Доска команды, ревью архитектуры, планирование спринта.",
+	],
+	["BE", "Backend", "Задачи сервисов, документация API и дефекты."],
+	["FE", "Frontend", "Задачи интерфейса, ревью и связанные проверки."],
+	[
+		"FS",
+		"Full-stack",
+		"Frontend и Backend: интерфейсы, API и задачи обоих направлений.",
+	],
+	["QA", "QA", "Тест-кейсы, чек-листы, ожидаемый и фактический результат."],
+	["DO", "DevOps", "Карточки релизов, настройки подключений и события."],
+	["DB", "DBA", "Документация данных и задачи изменения схемы."],
 ];
 
 const FEATURES = [
@@ -23,7 +33,10 @@ const FEATURES = [
 		"Качество",
 		"Тест-кейсы с чек-листами, дефекты с ожидаемым и фактическим результатом, API-проверки.",
 	],
-	["Релизы", "Quality Gate, approvals, попытки выката и откат с полной историей действий."],
+	[
+		"Релизы",
+		"Состав изменений, согласования и история карточки релиза. Автоматическая поставка пока отключена.",
+	],
 ];
 
 const STEPS = [
@@ -31,20 +44,51 @@ const STEPS = [
 	["Задача", "Связываем задачу с исполнителем, спринтом и результатом."],
 	["Ревью", "Проверяем изменения и связанные решения."],
 	["Тест", "Подтверждаем тестами, дефектами и окружением."],
-	["Релиз", "Проходим Quality Gate и фиксируем результат поставки."],
+	["Релиз", "Собираем изменения и фиксируем решение о выпуске."],
 ];
 
 function LandingPage() {
+	const scrollToSection = (event) => {
+		if (
+			event.button !== 0 ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		)
+			return;
+		const target = document.getElementById(
+			event.currentTarget.hash.slice(1),
+		);
+		if (!target) return;
+		event.preventDefault();
+		if (window.location.hash)
+			window.history.replaceState(window.history.state, "", "/");
+		target.scrollIntoView();
+	};
 	return (
 		<div className="gdf-land">
+			<a className="gdf-skip" href="#main">
+				К содержимому
+			</a>
 			<header className="gdf-land-top">
-				<Link to="/" className="gdf-land-logo" aria-label="GoDevFlow — на главную">
+				<Link
+					to="/"
+					className="gdf-land-logo"
+					aria-label="GoDevFlow - на главную"
+				>
 					GoDevFlow
 				</Link>
 				<nav aria-label="Главная навигация" className="gdf-land-links">
-					<a href="#features">Возможности</a>
-					<a href="#roles">Для команд</a>
-					<a href="#workflow">Как работает</a>
+					<a href="#features" onClick={scrollToSection}>
+						Возможности
+					</a>
+					<a href="#roles" onClick={scrollToSection}>
+						Для команд
+					</a>
+					<a href="#workflow" onClick={scrollToSection}>
+						Как работает
+					</a>
 				</nav>
 				<Link to="/login" className="gdf-land-btn">
 					Войти
@@ -64,23 +108,15 @@ function LandingPage() {
 					</h1>
 				</section>
 
-				<figure className="gdf-land-shot">
-					<img
-						src="/main.png"
-						alt="Поток разработки GoDevFlow: задачи, код, проверки качества и релиз"
-						width="1600"
-						height="900"
-						fetchPriority="high"
-					/>
-					<figcaption>
-						<span>
-							Планируйте проекты, ведите задачи, проверяйте качество и выпускайте
-							изменения без потери контекста.
-						</span>
-					</figcaption>
+				<figure className="gdf-land-shot gdf-land-demo">
+					<ProductDemo />
 				</figure>
 
-				<section id="features" className="gdf-land-block" aria-labelledby="features-title">
+				<section
+					id="features"
+					className="gdf-land-block"
+					aria-labelledby="features-title"
+				>
 					<div className="gdf-land-block-head">
 						<h2 id="features-title">Возможности</h2>
 					</div>
@@ -94,7 +130,11 @@ function LandingPage() {
 					</div>
 				</section>
 
-				<section id="roles" className="gdf-land-block" aria-labelledby="roles-title">
+				<section
+					id="roles"
+					className="gdf-land-block"
+					aria-labelledby="roles-title"
+				>
 					<div className="gdf-land-block-head">
 						<h2 id="roles-title">Для команд</h2>
 					</div>
@@ -109,7 +149,11 @@ function LandingPage() {
 					</ul>
 				</section>
 
-				<section id="workflow" className="gdf-land-block" aria-labelledby="workflow-title">
+				<section
+					id="workflow"
+					className="gdf-land-block"
+					aria-labelledby="workflow-title"
+				>
 					<div className="gdf-land-block-head">
 						<h2 id="workflow-title">Как работает</h2>
 					</div>
@@ -125,8 +169,37 @@ function LandingPage() {
 			</main>
 
 			<footer className="gdf-land-foot">
-				<span>GoDevFlow</span>
-				<span>Полный цикл разработки</span>
+				<div>
+					<span>GoDevFlow</span>
+					<p>Полный цикл разработки</p>
+				</div>
+				<div
+					className="gdf-land-authors"
+					aria-label="Разработчики проекта"
+				>
+					<div>
+						<strong>Смолин Вадим</strong>
+						<span>Участник · Frontend</span>
+						<a
+							href="https://t.me/zlxssc"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							@zlxssc
+						</a>
+					</div>
+					<div>
+						<strong>Токар Кирилл</strong>
+						<span>Владелец проекта · Full-stack</span>
+						<a
+							href="https://t.me/zegwaer"
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							@zegwaer
+						</a>
+					</div>
+				</div>
 			</footer>
 		</div>
 	);

@@ -29,9 +29,14 @@ function Row({ attachment, onRemove }) {
 
 	return (
 		<li className="flex items-center gap-2 px-3 py-2">
-			<FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+			<FileText
+				className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+				strokeWidth={1.8}
+			/>
 			<div className="min-w-0 flex-1">
-				<p className="truncate text-[11.5px] font-medium">{relativeName(attachment)}</p>
+				<p className="truncate text-[11.5px] font-medium">
+					{relativeName(attachment)}
+				</p>
 				<p className="num text-[9.5px] text-muted-foreground">
 					{formatSize(attachment.size) || "файл"}
 				</p>
@@ -42,7 +47,7 @@ function Row({ attachment, onRemove }) {
 				disabled={busy}
 				title="Открыть"
 				aria-label={`Открыть ${attachment.name}`}
-				className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+				className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:text-foreground disabled:opacity-40"
 			>
 				<ExternalLink className="h-3.5 w-3.5" />
 			</button>
@@ -52,7 +57,7 @@ function Row({ attachment, onRemove }) {
 				disabled={busy}
 				title="Скачать"
 				aria-label={`Скачать ${attachment.name}`}
-				className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+				className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:text-foreground disabled:opacity-40"
 			>
 				<Download className="h-3.5 w-3.5" />
 			</button>
@@ -62,7 +67,7 @@ function Row({ attachment, onRemove }) {
 					onClick={() => onRemove(attachment)}
 					title="Убрать"
 					aria-label={`Убрать ${attachment.name}`}
-					className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-red-600/10 hover:text-red-600"
+					className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:text-foreground"
 				>
 					<Trash2 className="h-3.5 w-3.5" />
 				</button>
@@ -71,9 +76,15 @@ function Row({ attachment, onRemove }) {
 	);
 }
 
-export default function AttachmentList({ attachments = [], onRemove, empty = "Файлов пока нет." }) {
+export default function AttachmentList({
+	attachments = [],
+	onRemove,
+	empty = "Файлов пока нет.",
+}) {
 	if (!attachments.length) {
-		return <p className="py-2 text-[11.5px] text-muted-foreground">{empty}</p>;
+		return (
+			<p className="py-2 text-[11.5px] text-muted-foreground">{empty}</p>
+		);
 	}
 
 	const groups = groupByFolder(attachments);
@@ -108,7 +119,11 @@ export default function AttachmentList({ attachments = [], onRemove, empty = "Ф
 					</div>
 					<ul className="divide-y divide-border/60">
 						{group.items.map((item) => (
-							<Row key={item.file_uri} attachment={item} onRemove={onRemove} />
+							<Row
+								key={item.file_uri}
+								attachment={item}
+								onRemove={onRemove}
+							/>
 						))}
 					</ul>
 				</div>
@@ -117,7 +132,11 @@ export default function AttachmentList({ attachments = [], onRemove, empty = "Ф
 			{root && (
 				<ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70">
 					{root.items.map((item) => (
-						<Row key={item.file_uri} attachment={item} onRemove={onRemove} />
+						<Row
+							key={item.file_uri}
+							attachment={item}
+							onRemove={onRemove}
+						/>
 					))}
 				</ul>
 			)}

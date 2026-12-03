@@ -8,9 +8,16 @@ const FILE_STATUS = {
 	draft: { label: "Черновик", className: "chip-idle" },
 };
 
-export default function CodeFileList({ files = [], empty = "Файлов направления пока нет" }) {
+export default function CodeFileList({
+	files = [],
+	empty = "Файлов направления пока нет",
+}) {
 	if (!files.length) {
-		return <p className="py-8 text-center text-[11.5px] text-muted-foreground">{empty}</p>;
+		return (
+			<p className="py-8 text-center text-[11.5px] text-muted-foreground">
+				{empty}
+			</p>
+		);
 	}
 
 	return (
@@ -20,7 +27,7 @@ export default function CodeFileList({ files = [], empty = "Файлов нап�
 					key={file.id}
 					to="/code/$fileId"
 					params={{ fileId: file.id }}
-					className="flex items-center gap-3 px-4 py-3 transition hover:bg-muted/30"
+					className="flex items-center gap-3 px-4 py-3"
 				>
 					<span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
 						<FileCode2 className="h-4 w-4" strokeWidth={1.7} />

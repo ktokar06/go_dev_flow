@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { Field, SelectInput, TextArea, TextInput } from "components/common/FormFields";
+import {
+	Field,
+	SelectInput,
+	TextArea,
+	TextInput,
+} from "components/common/FormFields";
 import AttachmentPicker from "components/files/AttachmentPicker";
 import ActionButton from "components/common/ActionButton";
 import { createRecord } from "lib/records";
@@ -27,6 +32,7 @@ export default function DocumentDialog({
 }) {
 	const [form, setForm] = useState({ ...EMPTY, type: defaultType });
 	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
 
 	useEffect(() => {
 		if (open && !form.project_id && projects.length) {
@@ -34,21 +40,30 @@ export default function DocumentDialog({
 		}
 	}, [open, projects, form.project_id]);
 
-	const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+	const set = (key) => (event) =>
+		setForm({ ...form, [key]: event.target.value });
 
 	const submit = async (event) => {
 		event.preventDefault();
-		if (!form.title.trim()) return;
+		if (busy || !form.title.trim()) return;
+		setError("");
 		setBusy(true);
 		try {
-			const project = projects.find((item) => item.id === form.project_id);
+			const project = projects.find(
+				(item) => item.id === form.project_id,
+			);
 			const created = await createRecord("Document", {
 				...form,
 				project_name: project?.name || "",
 			});
 			setForm(EMPTY);
 			onOpenChange(false);
-			onCreated(created);
+			await onCreated(created);
+		} catch (reason) {
+			setError(
+				reason.message ||
+					"Не удалось сохранить документ. Попробуйте ещё раз.",
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -92,7 +107,11 @@ export default function DocumentDialog({
 					/>
 				</Field>
 				<Field label="Версия">
-					<TextInput value={form.version} onChange={set("version")} placeholder="1.0" />
+					<TextInput
+						value={form.version}
+						onChange={set("version")}
+						placeholder="1.0"
+					/>
 				</Field>
 				<div className="sm:col-span-2">
 					<Field label="Автор">
@@ -121,7 +140,9 @@ export default function DocumentDialog({
 							value={form.content}
 							onChange={set("content")}
 							className="min-h-[140px] font-mono text-[12px]"
-							placeholder={"## Назначение\nКраткое описание раздела"}
+							placeholder={
+								"## Назначение\nКраткое описание раздела"
+							}
 						/>
 					</Field>
 				</div>
@@ -132,10 +153,20 @@ export default function DocumentDialog({
 					>
 						<AttachmentPicker
 							attachments={form.attachments}
-							onChange={(attachments) => setForm({ ...form, attachments })}
+							onChange={(attachments) =>
+								setForm({ ...form, attachments })
+							}
 						/>
 					</Field>
 				</div>
+				{error && (
+					<p
+						role="alert"
+						className="text-sm text-destructive sm:col-span-2"
+					>
+						{error}
+					</p>
+				)}
 				<div className="flex flex-col-reverse gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
 					<ActionButton
 						variant="outline"
@@ -144,7 +175,10 @@ export default function DocumentDialog({
 					>
 						Отмена
 					</ActionButton>
-					<ActionButton type="submit" disabled={busy || !form.title.trim()}>
+					<ActionButton
+						type="submit"
+						disabled={busy || !form.title.trim()}
+					>
 						{busy ? "Сохраняем…" : "Создать документ"}
 					</ActionButton>
 				</div>

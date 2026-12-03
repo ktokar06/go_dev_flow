@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { defineRoute, useNavigate } from "lib/navigation";
 import ProjectDialog from "components/projects/ProjectDialog";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "components/ui/dialog";
+import {
+	Dialog,
+	DialogContent,
+	DialogTitle,
+	DialogDescription,
+} from "components/ui/dialog";
 import { useAuth } from "lib/AuthContext";
 import { hasPermission } from "lib/roles";
 import { Route as list } from "./projects.index";
 
 export const Route = defineRoute("/_authed/projects/new")({
-	head: () => ({ meta: [{ title: "Новый проект — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новый проект - GoDevFlow" }] }),
 	component: NewProject,
 });
 

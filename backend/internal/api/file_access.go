@@ -3,8 +3,10 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"github.com/golang-jwt/jwt/v5"
+	"godevflow/backend/internal/store"
 )
 
 func (a *API) canReadFile(r *http.Request, claims jwt.MapClaims, uri string) bool {
@@ -17,16 +19,18 @@ func (a *API) canReadFile(r *http.Request, claims jwt.MapClaims, uri string) boo
 	if owner {
 		return true
 	}
+
 	attachment, err := json.Marshal([]map[string]string{{"file_uri": uri}})
 
 	if err != nil {
 		return false
 	}
+
 	var linked bool
 	role := claimString(claims, "role")
 	stream, _ := a.policy.Stream(role)
 	assigneeScoped := a.policy.Allows(role, "scope.assignee")
-	err = a.postgres.Pool.QueryRowxContext(r.Context(), `select exists(select 1 from documents d where attachments @> $1::jsonb and ($4='' or exists(select 1 from team_members m where m.id=d.owner_id and m.stream=$4)))
+	query := `select exists(select 1 from documents d where attachments @> $1::jsonb and ($4='' or exists(select 1 from team_members m where m.id=d.owner_id and DOCUMENT_OWNER_SCOPE)))
 		or exists(select 1 from projects where attachments @> $1::jsonb)
 		or exists(select 1 from defects d where attachments @> $1::jsonb and ($4='' or (not $2 and d.stream=$4) or ($2 and exists(select 1 from team_members m where m.id=d.assignee_id and m.stream=$4))))
 		or exists(select 1 from team_members where photo_uri=$3)
@@ -34,7 +38,10 @@ func (a *API) canReadFile(r *http.Request, claims jwt.MapClaims, uri string) boo
 			(f.project_id is not null or f.release_id is not null
 			or exists(select 1 from tasks t where t.id=f.task_id and ($4='' or t.stream=$4))
 			or exists(select 1 from defects d where d.id=f.defect_id and ($4='' or (not $2 and d.stream=$4) or ($2 and exists(select 1 from team_members m where m.id=d.assignee_id and m.stream=$4))))
-			or exists(select 1 from documents d where d.id=f.document_id and ($4='' or exists(select 1 from team_members m where m.id=d.owner_id and m.stream=$4)))))`, string(attachment), assigneeScoped, uri, stream).Scan(&linked)
+			or exists(select 1 from documents d where d.id=f.document_id and ($4='' or exists(select 1 from team_members m where m.id=d.owner_id and DOCUMENT_OWNER_SCOPE)))))`
+	query = strings.ReplaceAll(query, "stream=$4", "stream=any(string_to_array($4,','))")
+	query = strings.ReplaceAll(query, "DOCUMENT_OWNER_SCOPE", store.MemberStreamCondition("m", "$4"))
+	err = a.postgres.Pool.QueryRowxContext(r.Context(), query, string(attachment), assigneeScoped, uri, stream).Scan(&linked)
 
 	return err == nil && linked
 }
@@ -60,6 +67,7 @@ func (a *API) validFileReferences(r *http.Request, claims jwt.MapClaims, data ma
 			if !ok {
 				return false
 			}
+
 			uri, ok := item["file_uri"].(string)
 
 			if !ok || uri == "" || !a.canReadFile(r, claims, uri) {

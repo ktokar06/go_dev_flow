@@ -3,7 +3,11 @@ import { FolderUp, Loader2, Paperclip } from "components/ui/icons";
 import ActionButton from "components/common/ActionButton";
 import { uploadFiles } from "lib/files";
 
-export default function AttachmentPicker({ attachments = [], onChange, disabled = false }) {
+export default function AttachmentPicker({
+	attachments = [],
+	onChange,
+	disabled = false,
+}) {
 	const filesInput = useRef(null);
 	const folderInput = useRef(null);
 	const [busy, setBusy] = useState(false);
@@ -56,7 +60,13 @@ export default function AttachmentPicker({ attachments = [], onChange, disabled 
 						: "PNG, JPEG, PDF, TXT или ZIP; до 25 МБ"}
 				</span>
 			</div>
-			<input ref={filesInput} type="file" multiple hidden onChange={handleSelect} />
+			<input
+				ref={filesInput}
+				type="file"
+				multiple
+				hidden
+				onChange={handleSelect}
+			/>
 			<input
 				ref={folderInput}
 				type="file"

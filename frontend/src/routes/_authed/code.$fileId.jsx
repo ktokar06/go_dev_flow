@@ -9,7 +9,7 @@ import ActionButton from "components/common/ActionButton";
 import { entities } from "api/client";
 
 export const Route = createFileRoute("/_authed/code/$fileId")({
-	head: () => ({ meta: [{ title: "Код — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Код - GoDevFlow" }] }),
 	component: CodeFilePage,
 });
 
@@ -37,7 +37,8 @@ function CodeFilePage() {
 		};
 	}, [fileId]);
 
-	if (loading) return <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />;
+	if (loading)
+		return <div className="h-64 animate-pulse rounded-2xl bg-muted/60" />;
 	if (!file)
 		return (
 			<div className="space-y-4">
@@ -118,14 +119,16 @@ function CodeFilePage() {
 									<span className="w-12 shrink-0 select-none pr-4 text-right text-white/30">
 										{index + 1}
 									</span>
-									<span className="whitespace-pre pr-4">{line || " "}</span>
+									<span className="whitespace-pre pr-4">
+										{line || " "}
+									</span>
 								</div>
 							))}
 						</code>
 					</pre>
 				) : (
 					<p className="p-6 text-[12px] text-white/60">
-						Содержимое файла пока не загружено.
+						Пустой файл.
 					</p>
 				)}
 			</section>

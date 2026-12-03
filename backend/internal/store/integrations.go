@@ -24,6 +24,7 @@ func (p *Postgres) IntegrationConfigs(ctx context.Context) ([]IntegrationConfig,
 	if err != nil {
 		return nil, err
 	}
+
 	defer closer.Close("sql rows", rows)
 	result := []IntegrationConfig{}
 
@@ -33,6 +34,7 @@ func (p *Postgres) IntegrationConfigs(ctx context.Context) ([]IntegrationConfig,
 		if err := rows.Scan(&item.IntegrationKey, &item.BaseURL, &item.Enabled, &item.Status, &item.LastCheckedAt, &item.LastError, &item.UpdatedDate); err != nil {
 			return nil, err
 		}
+
 		result = append(result, item)
 	}
 
@@ -53,24 +55,31 @@ func (p *Postgres) IntegrationSecrets(ctx context.Context, key string) (Integrat
 	var workspace string
 	err := p.Pool.QueryRowxContext(ctx, `select workspace_id,base_url,enabled,username,token,webhook_secret,updated_date::text from integration_configs where integration_key=$1`, key).
 		Scan(&workspace, &item.BaseURL, &item.Enabled, &item.Username, &item.Token, &item.WebhookSecret, &item.Version)
+
 	if err != nil {
 		return item, err
 	}
+
 	item.Username, err = p.SecretCipher.Decrypt(item.Username, workspace+"/"+key+"/username")
+
 	if err != nil {
 		return IntegrationSecrets{}, err
 	}
+
 	item.Token, err = p.SecretCipher.Decrypt(item.Token, workspace+"/"+key+"/token")
+
 	if err != nil {
 		return IntegrationSecrets{}, err
 	}
+
 	item.WebhookSecret, err = p.SecretCipher.Decrypt(item.WebhookSecret, workspace+"/"+key+"/webhook_secret")
 
 	return item, err
 }
 
 func (p *Postgres) ConfigureIntegration(ctx context.Context, tx *sqlx.Tx, key, url string, enabled bool, username, token, secret string) (string, error) {
-	username, token, secret, err := p.encryptCredentials(ctx, key, username, token, secret)
+	username, token, secret, err := p.encryptCredentials(ctx, tx, key, username, token, secret)
+
 	if err != nil {
 		return "", err
 	}
@@ -81,19 +90,25 @@ func (p *Postgres) ConfigureIntegration(ctx context.Context, tx *sqlx.Tx, key, u
 	return version, err
 }
 
-func (p *Postgres) encryptCredentials(ctx context.Context, key, username, token, secret string) (string, string, string, error) {
+func (p *Postgres) encryptCredentials(ctx context.Context, tx *sqlx.Tx, key, username, token, secret string) (string, string, string, error) {
 	var workspace string
-	if err := p.Pool.GetContext(ctx, &workspace, `select current_workspace()::text`); err != nil {
+
+	if err := tx.GetContext(ctx, &workspace, `select current_workspace()::text`); err != nil {
 		return "", "", "", err
 	}
+
 	user, err := p.SecretCipher.Encrypt(username, workspace+"/"+key+"/username")
+
 	if err != nil {
 		return "", "", "", err
 	}
+
 	credential, err := p.SecretCipher.Encrypt(token, workspace+"/"+key+"/token")
+
 	if err != nil {
 		return "", "", "", err
 	}
+
 	webhook, err := p.SecretCipher.Encrypt(secret, workspace+"/"+key+"/webhook_secret")
 	return user, credential, webhook, err
 }
@@ -109,6 +124,7 @@ func (p *Postgres) RecordIntegrationEvent(ctx context.Context, source, kind, sta
 	if len(payload) == 0 {
 		payload = []byte("{}")
 	}
+
 	_, err := p.Pool.ExecContext(ctx, `insert into integration_events (source,type,status,message,topic,project_name,payload,occurred_at) values ($1,$2,$3,$4,$5,$6,$7::jsonb,now())`,
 		source, kind, status, message, topic, project, string(payload))
 

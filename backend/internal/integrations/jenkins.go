@@ -29,6 +29,30 @@ func JenkinsJobPath(job string) (string, error) {
 	return path, nil
 }
 
+func JenkinsBuildDetails(ctx context.Context, cfg Config, job string, number int64, console bool) (Result, error) {
+	if err := ready(cfg); err != nil {
+		return Result{}, err
+	}
+
+	if number <= 0 {
+		return Result{}, fmt.Errorf("invalid jenkins build number")
+	}
+
+	path, err := JenkinsJobPath(job)
+
+	if err != nil {
+		return Result{}, err
+	}
+
+	path += "/" + strconv.FormatInt(number, 10)
+
+	if console {
+		return do(ctx, cfg, http.MethodGet, path+"/consoleText", "", nil)
+	}
+
+	return do(ctx, cfg, http.MethodGet, path+"/api/json?tree=number,displayName,result,building,duration,estimatedDuration,timestamp", "", nil)
+}
+
 func JenkinsCI(ctx context.Context, cfg Config, job, version string) (bool, error) {
 	result, err := JenkinsLastBuild(ctx, cfg, job)
 

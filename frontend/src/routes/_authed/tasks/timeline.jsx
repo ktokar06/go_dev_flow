@@ -1,4 +1,8 @@
-import { Link, defineRoute as createFileRoute, useNavigate } from "lib/navigation";
+import {
+	Link,
+	defineRoute as createFileRoute,
+	useNavigate,
+} from "lib/navigation";
 import { CalendarRange, Plus } from "components/ui/icons";
 import ActionButton from "components/common/ActionButton";
 import EmptyState from "components/common/EmptyState";
@@ -8,7 +12,7 @@ import { TASK_STATUS } from "lib/labels";
 import { formatDate } from "lib/format";
 
 export const Route = createFileRoute("/_authed/tasks/timeline")({
-	head: () => ({ meta: [{ title: "Хронология — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Хронология - GoDevFlow" }] }),
 	component: TimelinePage,
 });
 
@@ -22,20 +26,32 @@ const BAR = {
 };
 
 const DAY = 86400000;
-const startOf = (task) => new Date(task.created_date || task.due_date).getTime();
+const startOf = (task) =>
+	new Date(task.created_date || task.due_date).getTime();
 const endOf = (task) => new Date(task.due_date).getTime();
 
 function TimelinePage() {
 	const goCreate = useNavigate();
-	const { visible, projects, members, loading, projectId, setProjectId, assignee, setAssignee } =
-		useTaskScope();
+	const {
+		visible,
+		projects,
+		members,
+		loading,
+		projectId,
+		setProjectId,
+		assignee,
+		setAssignee,
+	} = useTaskScope();
 
-	const dated = visible.filter((task) => task.due_date).sort((a, b) => startOf(a) - startOf(b));
+	const dated = visible
+		.filter((task) => task.due_date)
+		.sort((a, b) => startOf(a) - startOf(b));
 	const min = dated.length ? Math.min(...dated.map(startOf)) : 0;
 	const max = dated.length ? Math.max(...dated.map(endOf)) : 0;
 	const span = Math.max(max - min, DAY);
 	const today = Date.now();
-	const todayOffset = today > min && today < max ? ((today - min) / span) * 100 : null;
+	const todayOffset =
+		today > min && today < max ? ((today - min) / span) * 100 : null;
 
 	const position = (task) => {
 		const start = startOf(task);
@@ -57,7 +73,9 @@ function TimelinePage() {
 					assignee={assignee}
 					onAssignee={setAssignee}
 				>
-					<span className="chip-idle">Со сроками: {dated.length}</span>
+					<span className="chip-idle">
+						Со сроками: {dated.length}
+					</span>
 				</ScopeFilters>
 				<ActionButton onClick={() => goCreate({ to: "/tasks/new" })}>
 					<Plus className="h-3.5 w-3.5" />
@@ -121,7 +139,9 @@ function TimelinePage() {
 								key={key}
 								className="inline-flex items-center gap-1 text-[10px] text-muted-foreground"
 							>
-								<span className={`h-2 w-2 rounded-sm ${BAR[key]}`} />
+								<span
+									className={`h-2 w-2 rounded-sm ${BAR[key]}`}
+								/>
 								{item.label}
 							</span>
 						))}

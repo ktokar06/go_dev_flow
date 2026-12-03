@@ -15,7 +15,12 @@ import { cn } from "lib/utils";
 
 const WEEKDAYS = ["П", "В", "С", "Ч", "П", "С", "В"];
 
-export default function MiniCalendar({ anchor, meetings = [], selected, onSelect }) {
+export default function MiniCalendar({
+	anchor,
+	meetings = [],
+	selected,
+	onSelect,
+}) {
 	const [offset, setOffset] = useState(0);
 
 	const month = useMemo(
@@ -32,10 +37,21 @@ export default function MiniCalendar({ anchor, meetings = [], selected, onSelect
 	}, [month]);
 
 	if (!month) {
-		return <div className="h-[250px] animate-pulse rounded-xl bg-muted/60" />;
+		return (
+			<div className="h-[250px] animate-pulse rounded-xl bg-muted/60" />
+		);
 	}
 
-	const marked = (day) => meetings.some((meeting) => isSameDay(new Date(meeting.date), day));
+	const marked = (day) =>
+		meetings.some((meeting) => meeting.date === format(day, "yyyy-MM-dd"));
+	const choose = (day) => {
+		setOffset(
+			(day.getFullYear() - anchor.getFullYear()) * 12 +
+				day.getMonth() -
+				anchor.getMonth(),
+		);
+		onSelect?.(day);
+	};
 
 	return (
 		<div className="app-mini-calendar">
@@ -48,7 +64,7 @@ export default function MiniCalendar({ anchor, meetings = [], selected, onSelect
 						type="button"
 						aria-label="Предыдущий месяц"
 						onClick={() => setOffset((value) => value - 1)}
-						className="grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+						className="grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:text-foreground"
 					>
 						<ChevronLeft className="h-3.5 w-3.5" />
 					</button>
@@ -56,7 +72,7 @@ export default function MiniCalendar({ anchor, meetings = [], selected, onSelect
 						type="button"
 						aria-label="Следующий месяц"
 						onClick={() => setOffset((value) => value + 1)}
-						className="grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+						className="grid h-11 w-11 place-items-center rounded-md text-muted-foreground hover:text-foreground"
 					>
 						<ChevronRight className="h-3.5 w-3.5" />
 					</button>
@@ -81,15 +97,18 @@ export default function MiniCalendar({ anchor, meetings = [], selected, onSelect
 							type="button"
 							aria-label={format(day, "d MMMM yyyy")}
 							aria-pressed={Boolean(isSelected)}
-							onClick={() => onSelect?.(day)}
+							onClick={() => choose(day)}
 							className={cn(
 								"relative grid h-11 w-full min-w-0 place-items-center rounded-lg text-sm",
-								!isSameMonth(day, month) && "text-muted-foreground",
+								!isSameMonth(day, month) &&
+									"text-muted-foreground",
 								isSameMonth(day, month) &&
 									!isSelected &&
-									"text-foreground/80 hover:bg-muted",
-								isToday && !isSelected && "font-semibold text-accent",
-								isSelected && "bg-foreground font-semibold text-background",
+									"text-foreground/80",
+								isToday &&
+									!isSelected &&
+									"font-semibold text-accent",
+								isSelected && "calendar-selected font-semibold",
 							)}
 						>
 							{format(day, "d")}
@@ -97,7 +116,7 @@ export default function MiniCalendar({ anchor, meetings = [], selected, onSelect
 								<span
 									className={cn(
 										"absolute bottom-1 h-1 w-1 rounded-full",
-										isSelected ? "bg-background" : "bg-accent",
+										"bg-accent",
 									)}
 								/>
 							)}
@@ -117,7 +136,9 @@ export default function MiniCalendar({ anchor, meetings = [], selected, onSelect
 				>
 					Встречи на сегодня
 				</button>
-				<span className="num text-[11px] text-muted-foreground">{meetings.length}</span>
+				<span className="num text-[11px] text-muted-foreground">
+					{meetings.length}
+				</span>
 			</div>
 		</div>
 	);

@@ -40,7 +40,10 @@ export function useNotificationSound(items, prefs, loading) {
 		const gain = context.createGain();
 		oscillator.frequency.value = 660;
 		gain.gain.setValueAtTime(0.08, context.currentTime);
-		gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.18);
+		gain.gain.exponentialRampToValueAtTime(
+			0.001,
+			context.currentTime + 0.18,
+		);
 		oscillator.connect(gain);
 		gain.connect(context.destination);
 		oscillator.onended = () => {

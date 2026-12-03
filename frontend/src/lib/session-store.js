@@ -8,31 +8,32 @@ let generation = 0;
 const listeners = new Set();
 
 export const getSession = () => state;
+
 export function subscribeSession(listener) {
 	listeners.add(listener);
 	return () => listeners.delete(listener);
 }
+
 function publish(next) {
 	state = next;
 	listeners.forEach((listener) => listener());
 }
+
 export function setSession(user) {
 	generation++;
 	request = null;
 	publish({ user, error: null, pending: false });
 }
+
 export function loadSession() {
 	if (request) return request;
-	if (!auth.hasToken()) {
-		setSession(null);
-		return Promise.resolve(null);
-	}
 	const version = ++generation;
 	publish({ ...state, error: null, pending: true });
 	request = auth
 		.me()
 		.then((user) => {
-			if (version === generation) publish({ user, error: null, pending: false });
+			if (version === generation)
+				publish({ user, error: null, pending: false });
 			return user;
 		})
 		.catch((error) => {

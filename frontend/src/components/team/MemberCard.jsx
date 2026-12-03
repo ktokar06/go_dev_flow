@@ -24,9 +24,12 @@ export default function MemberCard({ member, onEdit }) {
 				>
 					<MemberAvatar member={member} size="md" />
 					<div className="min-w-0">
-						<p className="truncate text-[13px] font-semibold">{member.name}</p>
+						<p className="truncate text-[13px] font-semibold">
+							{member.name}
+						</p>
 						<p className="truncate text-[10.5px] text-muted-foreground">
-							{member.role} {member.seniority ? `· ${member.seniority}` : ""}
+							{member.role}{" "}
+							{member.seniority ? `· ${member.seniority}` : ""}
 						</p>
 					</div>
 				</Link>
@@ -41,14 +44,21 @@ export default function MemberCard({ member, onEdit }) {
 				<div>
 					<div className="flex items-center justify-between text-[10px] text-muted-foreground">
 						<span>Загруженность</span>
-						<span className={cn("num", critical && "status-danger-text")}>
+						<span
+							className={cn(
+								"num",
+								critical && "status-danger-text",
+							)}
+						>
 							{member.load ?? 0}%
 						</span>
 					</div>
 					<div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
 						<div
 							className={cn("h-full rounded-full", loadTone)}
-							style={{ width: `${Math.min(member.load ?? 0, 100)}%` }}
+							style={{
+								width: `${Math.min(member.load ?? 0, 100)}%`,
+							}}
 						/>
 					</div>
 				</div>
@@ -60,7 +70,9 @@ export default function MemberCard({ member, onEdit }) {
 					<div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
 						<div
 							className="status-success h-full rounded-full"
-							style={{ width: `${Math.min(member.progress ?? 0, 100)}%` }}
+							style={{
+								width: `${Math.min(member.progress ?? 0, 100)}%`,
+							}}
 						/>
 					</div>
 				</div>
@@ -83,7 +95,11 @@ export default function MemberCard({ member, onEdit }) {
 					<ChevronRight className="h-3 w-3" />
 				</Link>
 				{onEdit && (
-					<ActionButton variant="ghost" size="sm" onClick={() => onEdit(member)}>
+					<ActionButton
+						variant="ghost"
+						size="sm"
+						onClick={() => onEdit(member)}
+					>
 						Обновить статус
 					</ActionButton>
 				)}

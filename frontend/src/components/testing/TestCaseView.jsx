@@ -67,7 +67,10 @@ export default function TestCaseView({
 						<InlineText
 							label="Название"
 							value={testCase.title}
-							onSave={(title) => title.trim() && onChange({ title: title.trim() })}
+							onSave={(title) =>
+								title.trim() &&
+								onChange({ title: title.trim() })
+							}
 							className="!text-[24px] !font-semibold !leading-[28px]"
 						/>
 						<div className="mt-2 flex flex-wrap items-center gap-2">
@@ -103,7 +106,11 @@ export default function TestCaseView({
 								{done.length} из {total} выполнено
 							</span>
 						</div>
-						<StepsChecklist steps={testCase.steps} done={done} onToggle={toggleStep} />
+						<StepsChecklist
+							steps={testCase.steps}
+							done={done}
+							onToggle={toggleStep}
+						/>
 						<details className="mt-2">
 							<summary className="cursor-pointer text-[14px] text-[var(--ds-link)]">
 								Редактировать шаги
@@ -114,7 +121,9 @@ export default function TestCaseView({
 									multiline
 									value={testCase.steps || ""}
 									placeholder="Каждый шаг с новой строки"
-									onSave={(steps) => onChange({ steps, steps_done: [] })}
+									onSave={(steps) =>
+										onChange({ steps, steps_done: [] })
+									}
 								/>
 							</div>
 						</details>
@@ -148,11 +157,15 @@ export default function TestCaseView({
 					</div>
 
 					<section>
-						<h2 className="text-[16px] font-semibold">Результат прогона</h2>
+						<h2 className="text-[16px] font-semibold">
+							Результат прогона
+						</h2>
 						<div className="mt-2 flex flex-wrap gap-2">
 							<button
 								type="button"
-								onClick={() => onChange({ last_result: "passed" })}
+								onClick={() =>
+									onChange({ last_result: "passed" })
+								}
 								aria-pressed={testCase.last_result === "passed"}
 								className="ds-btn ds-btn-default"
 							>
@@ -160,8 +173,12 @@ export default function TestCaseView({
 							</button>
 							<button
 								type="button"
-								onClick={() => onChange({ last_result: "blocked" })}
-								aria-pressed={testCase.last_result === "blocked"}
+								onClick={() =>
+									onChange({ last_result: "blocked" })
+								}
+								aria-pressed={
+									testCase.last_result === "blocked"
+								}
 								className="ds-btn ds-btn-default"
 							>
 								Заблокирован
@@ -171,13 +188,15 @@ export default function TestCaseView({
 								onClick={onFileDefect}
 								className="ds-btn ds-btn-danger"
 							>
-								<Bug /> Провален — создать баг-репорт
+								<Bug /> Провален - создать баг-репорт
 							</button>
 						</div>
 					</section>
 
 					<section>
-						<h2 className="text-[16px] font-semibold">Связанные баг-репорты</h2>
+						<h2 className="text-[16px] font-semibold">
+							Связанные баг-репорты
+						</h2>
 						{defects.length === 0 ? (
 							<p className="mt-2 text-[14px] text-[var(--ds-text-subtle)]">
 								Баг-репортов по этому кейсу нет.
@@ -192,8 +211,13 @@ export default function TestCaseView({
 											className="flex items-center gap-3 px-3 py-2 text-[14px]"
 										>
 											<Bug className="h-4 w-4 text-[#c9372c]" />
-											<span className="flex-1 truncate">{defect.title}</span>
-											<StatusChip map={DEFECT_STATUS} value={defect.status} />
+											<span className="flex-1 truncate">
+												{defect.title}
+											</span>
+											<StatusChip
+												map={DEFECT_STATUS}
+												value={defect.status}
+											/>
 										</Link>
 									</li>
 								))}
@@ -201,7 +225,11 @@ export default function TestCaseView({
 						)}
 					</section>
 
-					<IssueActivity comments={comments} currentUser={author} onComment={onComment} />
+					<IssueActivity
+						comments={comments}
+						currentUser={author}
+						onComment={onComment}
+					/>
 				</div>
 
 				<TestCaseFields

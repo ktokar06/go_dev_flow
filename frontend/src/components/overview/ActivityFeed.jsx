@@ -9,7 +9,9 @@ const DOTS = {
 export default function ActivityFeed({ events }) {
 	if (!events.length)
 		return (
-			<p className="py-2 text-[13px] text-muted-foreground">Событий пайплайна пока нет.</p>
+			<p className="py-2 text-[13px] text-muted-foreground">
+				Событий пайплайна пока нет.
+			</p>
 		);
 	return (
 		<ol className="relative space-y-3.5 before:absolute before:bottom-1 before:left-[3px] before:top-1 before:w-px before:bg-border">
@@ -23,7 +25,9 @@ export default function ActivityFeed({ events }) {
 					/>
 					<div className="min-w-0 flex-1">
 						<div className="flex items-center gap-2">
-							<span className="chip-idle num uppercase">{event.source}</span>
+							<span className="chip-idle num uppercase">
+								{event.source}
+							</span>
 							<span className="num text-[12px] text-muted-foreground">
 								{event.time}
 							</span>

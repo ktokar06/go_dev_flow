@@ -139,16 +139,27 @@ html.jira .eyebrow {
 }
 html.jira
 	main
-	:is(.bg-card, .bg-white, .bg-background, [class*="bg-card/"], [class*="bg-white/"]):not(#_) {
+	:is(
+		.bg-card,
+		.bg-white,
+		.bg-background,
+		[class*="bg-card/"],
+		[class*="bg-white/"]
+	):not(#_) {
 	background-color: var(--ds-surface) !important;
 }
 html.jira
 	main
-	:is(.bg-muted, .bg-secondary, [class^="bg-muted/"], [class*=" bg-muted/"]):not(
-		[class^="bg-muted/1"]
-	):not([class*=" bg-muted/1"]):not([class^="bg-muted/2"]):not([class*=" bg-muted/2"]):not(
-		[class^="bg-muted/3"]
-	):not([class*=" bg-muted/3"]):not(#_) {
+	:is(
+		.bg-muted,
+		.bg-secondary,
+		[class^="bg-muted/"],
+		[class*=" bg-muted/"]
+	):not([class^="bg-muted/1"]):not([class*=" bg-muted/1"]):not(
+		[class^="bg-muted/2"]
+	):not([class*=" bg-muted/2"]):not([class^="bg-muted/3"]):not(
+		[class*=" bg-muted/3"]
+	):not(#_) {
 	background-color: var(--ds-bg-neutral) !important;
 }
 html.jira
@@ -163,9 +174,6 @@ html.jira
 	):not(#_) {
 	background-color: var(--ds-surface-sunken) !important;
 }
-html.jira main :is([class*="hover:bg-muted"], [class*="hover:bg-secondary"]):hover:not(#_) {
-	background-color: var(--ds-bg-neutral) !important;
-}
 html.jira :is(a, button, .hover-line):not(#_) {
 	background-image: none !important;
 	text-decoration: none;
@@ -175,7 +183,10 @@ html.jira :is(a, button):not(#_):hover {
 	opacity: 1 !important;
 	background-size: auto !important;
 }
-html.jira button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(#_) {
+html.jira
+	button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(
+		#_
+	) {
 	text-decoration-line: none !important;
 }
 html.jira :is(a, button) svg,
@@ -235,9 +246,9 @@ html.jira
 		[class~="bg-primary"],
 		[class~="bg-black"],
 		[type="submit"]
-	):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(.place-items-center):not(
-		#_
-	):not(#_) {
+	):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(
+		.place-items-center
+	):not(#_):not(#_) {
 	background-color: var(--ds-brand, #111111) !important;
 	color: #fff !important;
 	border-radius: 4px !important;
@@ -251,12 +262,15 @@ html.jira
 		[class~="bg-primary"],
 		[class~="bg-black"],
 		[type="submit"]
-	):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(.place-items-center):not(
-		#_
-	):not(#_):hover:not(:disabled) {
-	background-color: var(--ds-brand-hovered, #000000) !important;
+	):not([role="switch"]):not([role="checkbox"]):not([role="radio"]):not(
+		.place-items-center
+	):not(#_):not(#_):hover:not(:disabled) {
+	background-color: var(--ds-brand, #111111) !important;
 }
-html.jira :is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):not(#_) {
+html.jira
+	:is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):not(
+		#_
+	) {
 	background-color: var(--ds-bg-neutral) !important;
 	color: var(--ds-text-subtlest) !important;
 	opacity: 1;
@@ -288,7 +302,7 @@ html.jira :is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):n
 	color: #fff !important;
 }
 .ds-btn-primary:not(#_):not(#_):hover:not(:disabled) {
-	background-color: var(--ds-brand-hovered, #000000) !important;
+	background-color: var(--ds-brand, #111111) !important;
 }
 .ds-btn-default:not(#_):not(#_) {
 	background-color: var(--ds-bg-neutral) !important;
@@ -296,7 +310,7 @@ html.jira :is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):n
 }
 .ds-btn-default:not(#_):not(#_):hover:not(:disabled),
 .ds-btn-default[data-state="open"]:not(#_):not(#_) {
-	background-color: var(--ds-bg-neutral-hovered) !important;
+	background-color: var(--ds-bg-neutral) !important;
 }
 .ds-btn-subtle:not(#_):not(#_) {
 	background-color: transparent !important;
@@ -304,7 +318,7 @@ html.jira :is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):n
 }
 .ds-btn-subtle:not(#_):not(#_):hover:not(:disabled),
 .ds-btn-subtle[data-state="open"]:not(#_):not(#_) {
-	background-color: var(--ds-bg-neutral) !important;
+	background-color: transparent !important;
 	color: var(--ds-text) !important;
 }
 .ds-btn-danger:not(#_):not(#_) {
@@ -326,9 +340,9 @@ html.jira :is(button, a, [role="button"]):is([type="submit"]):disabled:not(#_):n
 }
 html.jira
 	:is(
-		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
-				.gdf-bare
-			),
+		input:not([type="checkbox"]):not([type="radio"]):not(
+				[type="range"]
+			):not([type="file"]):not(.gdf-bare),
 		select,
 		textarea
 	):not(#_):not(#_) {
@@ -344,19 +358,19 @@ html.jira
 }
 html.jira
 	:is(
-		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
-				.gdf-bare
-			),
+		input:not([type="checkbox"]):not([type="radio"]):not(
+				[type="range"]
+			):not([type="file"]):not(.gdf-bare),
 		select,
 		textarea
 	):not(#_):not(#_):hover {
-	background-color: #f8f8f8 !important;
+	background-color: var(--ds-surface) !important;
 }
 html.jira
 	:is(
-		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
-				.gdf-bare
-			),
+		input:not([type="checkbox"]):not([type="radio"]):not(
+				[type="range"]
+			):not([type="file"]):not(.gdf-bare),
 		select,
 		textarea
 	):not(#_):not(#_):focus {
@@ -437,7 +451,9 @@ html.jira .panel.overflow-hidden > * {
 	padding-left: 16px;
 	padding-right: 16px;
 }
-html.jira :is(.panel, .gdf-frame) :is(.panel, .gdf-frame):not(#_):not(#_):not(#_) {
+html.jira
+	:is(.panel, .gdf-frame)
+	:is(.panel, .gdf-frame):not(#_):not(#_):not(#_) {
 	border: 0 !important;
 	padding: 0 !important;
 }
@@ -461,7 +477,13 @@ html.jira main [class*="rounded-2xl"]:not(#_) {
 	border-radius: 8px !important;
 }
 html.jira
-	:is([role="dialog"], [role="menu"], [role="listbox"], .app-popup, .app-toast):not(#_):not(#_) {
+	:is(
+		[role="dialog"],
+		[role="menu"],
+		[role="listbox"],
+		.app-popup,
+		.app-toast
+	):not(#_):not(#_) {
 	background-color: var(--ds-surface) !important;
 	border-radius: 8px !important;
 	box-shadow: var(--ds-shadow-overlay) !important;
@@ -563,9 +585,15 @@ html.jira :is(.gdf-profile-trigger, .gdf-profile-identity) .ds-avatar {
 	color: var(--ds-text);
 }
 html.jira
-	:is(.chip, .chip-ok, .chip-warn, .chip-risk, .chip-info, .chip-idle, .chip-neutral):not(#_):not(
-		#_
-	) {
+	:is(
+		.chip,
+		.chip-ok,
+		.chip-warn,
+		.chip-risk,
+		.chip-info,
+		.chip-idle,
+		.chip-neutral
+	):not(#_):not(#_) {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
@@ -646,7 +674,7 @@ html.jira main .jira-tab:not(#_):not(#_) {
 	font-weight: 500 !important;
 }
 html.jira main .jira-tab:hover:not(#_):not(#_) {
-	background-color: var(--ds-bg-neutral) !important;
+	background-color: transparent !important;
 	color: var(--ds-text);
 }
 html.jira main .jira-tab.is-active:not(#_):not(#_) {
@@ -685,15 +713,9 @@ html.jira .jira-th {
 	font-weight: 650;
 	color: var(--ds-text-subtle);
 }
-html.jira .jira-tr:not(.jira-thead):hover:not(#_) {
-	background-color: #f8f8f8 !important;
-}
-html.jira .jira-tr:not(.jira-thead):hover .jira-td-title:not(#_) {
-	background-color: #f8f8f8 !important;
-}
 html.jira .jira-tr.is-selected:not(#_),
 html.jira .jira-tr.is-selected .jira-td-title:not(#_) {
-	background-color: var(--ds-bg-selected) !important;
+	background-color: var(--ds-surface) !important;
 }
 html.jira .jira-key:not(#_):not(#_) {
 	color: var(--ds-link) !important;
@@ -725,17 +747,9 @@ html.jira label.jira-filter-btn:focus-within:not(#_):not(#_) {
 	border-color: var(--ds-border-focused) !important;
 	box-shadow: inset 0 0 0 1px var(--ds-border-focused);
 }
-html.jira .jira-filter-btn:hover:not(#_):not(#_),
-html.jira .jira-filter-btn[data-state="open"]:not(#_):not(#_) {
-	background: var(--ds-bg-neutral-hovered) !important;
-}
 html.jira .jira-filter-btn[data-active="true"]:not(#_):not(#_) {
 	background: var(--ds-bg-selected) !important;
 	color: var(--ds-link) !important;
-}
-html.jira .jira-cell-trigger:hover:not(:disabled):not(#_),
-html.jira .jira-cell-trigger[data-state="open"]:not(#_) {
-	background-color: var(--ds-bg-neutral) !important;
 }
 html.jira main .jira-column:not(#_):not(#_) {
 	background-color: var(--ds-surface-sunken) !important;
@@ -751,9 +765,6 @@ html.jira main .jira-card:not(#_):not(#_) {
 	border-radius: 4px !important;
 	box-shadow: var(--ds-shadow-raised) !important;
 }
-html.jira main .jira-card:hover:not(#_):not(#_) {
-	background: #f8f8f8 !important;
-}
 html.jira main :is(.jira-section, .jira-rows):not(#_):not(#_) {
 	background: var(--ds-surface) !important;
 	border: 1px solid var(--ds-border) !important;
@@ -763,7 +774,12 @@ html.jira main .jira-section:not(#_):not(#_) {
 	background: var(--ds-surface-sunken) !important;
 }
 html.jira .gdf-skeleton {
-	background: linear-gradient(90deg, #0515240f 25%, #0b120e1a 50%, #0515240f 75%);
+	background: linear-gradient(
+		90deg,
+		#0515240f 25%,
+		#0b120e1a 50%,
+		#0515240f 75%
+	);
 	background-size: 200% 100%;
 	border-radius: 4px;
 }
@@ -775,7 +791,6 @@ html.jira .gdf-icon-btn:not(#_) {
 }
 html.jira .gdf-icon-btn:hover:not(#_),
 html.jira .gdf-icon-btn[data-state="open"]:not(#_) {
-	background-color: var(--ds-bg-neutral) !important;
 	color: var(--ds-text);
 }
 html.jira .skip-link {
@@ -803,7 +818,7 @@ html.jira .ds-nav-group:not(#_) {
 	color: var(--ds-text-subtlest);
 }
 html.jira .ds-nav-group:hover:not(#_) {
-	background: var(--ds-bg-neutral) !important;
+	background: transparent !important;
 	color: var(--ds-text-subtle);
 }
 html.jira .ds-nav-item:not(#_):not(#_) {
@@ -818,11 +833,11 @@ html.jira .ds-nav-item:not(#_):not(#_) {
 	color: var(--ds-text-subtle) !important;
 }
 html.jira .ds-nav-item:hover:not(#_):not(#_) {
-	background: var(--ds-bg-neutral) !important;
+	background: transparent !important;
 	color: var(--ds-text) !important;
 }
 html.jira .ds-nav-item.is-active:not(#_):not(#_) {
-	background: var(--ds-bg-selected) !important;
+	background: transparent !important;
 	color: var(--ds-link) !important;
 	font-weight: 500;
 }
@@ -870,7 +885,9 @@ html.jira .overview-minimal {
 	max-width: 1120px;
 	margin-inline: auto;
 }
-html.jira .ds-app :is(a, button, summary, input, select, [tabindex]):focus-visible {
+html.jira
+	.ds-app
+	:is(a, button, summary, input, select, [tabindex]):focus-visible {
 	outline: 2px solid var(--ds-border-focused);
 	outline-offset: 3px;
 }
@@ -920,10 +937,6 @@ html.jira .overview-link {
 html.jira .overview-link:hover {
 	text-decoration: underline;
 	text-underline-offset: 4px;
-}
-html.jira .overview-task:hover {
-	background: var(--ds-surface-sunken);
-	color: var(--ds-link);
 }
 html.jira button.overview-metric:hover {
 	color: var(--ds-link);
@@ -984,7 +997,9 @@ html.jira main > div > div > div > header:first-child {
 html.jira
 	main
 	header
-	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not([class*="bg-"]):not(#_) {
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not([class*="bg-"]):not(
+		#_
+	) {
 	height: 32px;
 	padding: 0 12px;
 	border-radius: 4px !important;
@@ -996,10 +1011,16 @@ html.jira
 html.jira
 	main
 	header
-	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not([class*="bg-"]):not(#_):hover {
-	background: var(--ds-bg-neutral-hovered) !important;
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not([class*="bg-"]):not(
+		#_
+	):hover {
+	background: var(--ds-bg-neutral) !important;
 }
-html.jira main section > header :is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_) {
+html.jira
+	main
+	section
+	> header
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_) {
 	background: transparent !important;
 	color: var(--ds-link) !important;
 	padding: 0 8px;
@@ -1009,9 +1030,12 @@ html.jira
 	section
 	> header
 	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_):hover {
-	background: var(--ds-bg-neutral) !important;
+	background: transparent !important;
 }
-html.jira main .gdf-frame-head :is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_) {
+html.jira
+	main
+	.gdf-frame-head
+	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_) {
 	background: transparent !important;
 	color: var(--ds-link) !important;
 	height: 32px;
@@ -1024,7 +1048,7 @@ html.jira
 	main
 	.gdf-frame-head
 	:is(a, button)[class*="inline-flex"]:not(.ds-btn):not(#_):not(#_):hover {
-	background: var(--ds-bg-neutral) !important;
+	background: transparent !important;
 }
 html.jira main .space-y-8 > * + * {
 	margin-top: 24px !important;
@@ -1037,7 +1061,9 @@ html.jira main .bg-foreground:not(button):not(a):not(#_) {
 	background-color: var(--ds-brand, #111111) !important;
 	color: #fff !important;
 }
-html.jira main :is([class^="bg-foreground/"], [class*=" bg-foreground/"]):not(#_) {
+html.jira
+	main
+	:is([class^="bg-foreground/"], [class*=" bg-foreground/"]):not(#_) {
 	background-color: var(--ds-bg-neutral) !important;
 }
 html.jira main [class*="bg-[#1a1a18]"]:not(#_) {
@@ -1082,10 +1108,6 @@ html.jira .ds-inline-trigger:not(#_):not(#_) {
 	color: var(--ds-text);
 	text-align: left;
 	background: transparent !important;
-}
-html.jira .ds-inline-trigger:hover:not(#_):not(#_),
-html.jira .ds-inline-trigger[data-state="open"]:not(#_):not(#_) {
-	background: var(--ds-bg-neutral) !important;
 }
 html.jira .ds-details {
 	border: 1px solid var(--ds-border) !important;
@@ -1148,7 +1170,13 @@ html.jira.jira-dark {
 	color-scheme: dark;
 }
 html.jira.jira-dark
-	:is([role="dialog"], [role="menu"], [role="listbox"], .app-popup, .app-toast):not(#_):not(#_) {
+	:is(
+		[role="dialog"],
+		[role="menu"],
+		[role="listbox"],
+		.app-popup,
+		.app-toast
+	):not(#_):not(#_) {
 	background-color: #2b2c2f !important;
 	color: var(--ds-text);
 }
@@ -1174,9 +1202,9 @@ html.jira.jira-dark :is(.chip-idle, .chip-neutral):not(#_):not(#_) {
 }
 html.jira.jira-dark
 	:is(
-		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
-				.gdf-bare
-			),
+		input:not([type="checkbox"]):not([type="radio"]):not(
+				[type="range"]
+			):not([type="file"]):not(.gdf-bare),
 		select,
 		textarea
 	):not(#_):not(#_) {
@@ -1185,20 +1213,13 @@ html.jira.jira-dark
 }
 html.jira.jira-dark
 	:is(
-		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
-				.gdf-bare
-			),
+		input:not([type="checkbox"]):not([type="radio"]):not(
+				[type="range"]
+			):not([type="file"]):not(.gdf-bare),
 		select,
 		textarea
 	):not(#_):not(#_):hover {
 	background-color: #2b2c2f !important;
-}
-html.jira.jira-dark .jira-tr:not(.jira-thead):hover:not(#_),
-html.jira.jira-dark .jira-tr:not(.jira-thead):hover .jira-td-title:not(#_) {
-	background-color: #2b2c2f !important;
-}
-html.jira.jira-dark main .jira-card:hover:not(#_):not(#_) {
-	background: #2b2c2f !important;
 }
 html.jira.jira-dark :is(h1, h2, h3, h4) {
 	color: var(--ds-text) !important;
@@ -1245,7 +1266,10 @@ html.jira .ds-btn-subtle[aria-pressed="true"]:not(#_):not(#_) {
 	color: var(--ds-text) !important;
 	box-shadow: inset 0 0 0 1px var(--ds-border);
 }
-html.jira :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(.gdf-bare) {
+html.jira
+	:is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not(
+		.gdf-bare
+	) {
 	border-radius: 6px;
 }
 html.jira main :is(.panel, section, form, [class*="grid"] > *) {
@@ -1255,7 +1279,11 @@ html.jira main :is(input, select, textarea) {
 	max-width: 100%;
 }
 @media (max-width: 640px) {
-	html.jira main :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+	html.jira
+		main
+		:is(input, select, textarea):not([type="checkbox"]):not(
+			[type="radio"]
+		) {
 		font-size: 16px;
 	}
 }
@@ -1321,17 +1349,11 @@ html.jira .jira-td-end {
 	justify-content: center;
 	padding: 0;
 }
-html.jira .jira-tr:not(.jira-thead):hover > .jira-td:not(#_) {
-	background-color: #f8f8f8 !important;
-}
 html.jira .jira-tr.is-selected > .jira-td:not(#_) {
-	background-color: var(--ds-bg-selected) !important;
+	background-color: var(--ds-surface) !important;
 }
 html.jira .jira-tr:last-child > .jira-td {
 	border-bottom: 0;
-}
-html.jira.jira-dark .jira-tr:not(.jira-thead):hover > .jira-td:not(#_) {
-	background-color: #2b2c2f !important;
 }
 
 html.jira .gdf-icon-btn:not(.hidden):not(#_) {

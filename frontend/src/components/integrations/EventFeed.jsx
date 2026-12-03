@@ -13,7 +13,11 @@ const DOTS = {
 
 export default function EventFeed({ events, empty = "Событий пока нет" }) {
 	if (!events.length) {
-		return <p className="py-6 text-center text-[11.5px] text-muted-foreground">{empty}</p>;
+		return (
+			<p className="py-6 text-center text-[11.5px] text-muted-foreground">
+				{empty}
+			</p>
+		);
 	}
 
 	return (

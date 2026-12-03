@@ -1,5 +1,8 @@
 const USER_ROLES = {
-	fullstack: { label: "Full-stack", description: "Frontend и backend разработка" },
+	fullstack: {
+		label: "Full-stack",
+		description: "Frontend и backend разработка",
+	},
 	admin: { label: "Администратор", description: "Полный доступ к платформе" },
 	team_lead: {
 		label: "Team Lead",
@@ -7,18 +10,26 @@ const USER_ROLES = {
 	},
 	frontend: {
 		label: "Frontend Engineer",
-		description: "Пользовательский интерфейс, состояние и производительность",
+		description:
+			"Пользовательский интерфейс, состояние и производительность",
 	},
-	backend: { label: "Backend Engineer", description: "API, бизнес-логика, данные и интеграции" },
+	backend: {
+		label: "Backend Engineer",
+		description: "API, бизнес-логика, данные и интеграции",
+	},
 	devops: {
 		label: "DevOps Engineer",
 		description: "CI/CD, окружения, интеграции и надёжность поставки",
 	},
 	dba: {
 		label: "DBA",
-		description: "Базы данных: схема, миграции, индексы, бэкапы и производительность",
+		description:
+			"Базы данных: схема, миграции, индексы, бэкапы и производительность",
 	},
-	qa: { label: "QA Engineer", description: "Тест-кейсы, документация, регресс и дефекты" },
+	qa: {
+		label: "QA Engineer",
+		description: "Тест-кейсы, документация, регресс и дефекты",
+	},
 };
 
 const ROLE_PERMISSIONS = {
@@ -67,6 +78,14 @@ const ROLE_PERMISSIONS = {
 	],
 	frontend: ["view_projects", "view_own_work", "view_team", "view_calendar"],
 	backend: ["view_projects", "view_own_work", "view_team", "view_calendar"],
+	fullstack: [
+		"view_projects",
+		"view_own_work",
+		"view_team",
+		"view_calendar",
+		"manage_tests",
+		"manage_defects",
+	],
 	devops: [
 		"view_projects",
 		"view_own_work",
@@ -109,16 +128,30 @@ const COMMON_PATHS = [
 	"/team",
 	"/settings",
 	"/workspaces",
-	"/jobs",
 ];
 
-const QUALITY_PATHS = ["/tasks", "/testing", "/defects", "/docs", "/projects", "/code"];
+const QUALITY_PATHS = [
+	"/tasks",
+	"/testing",
+	"/defects",
+	"/docs",
+	"/projects",
+	"/code",
+];
 
 const ROLE_PATHS = {
 	qa: [...QUALITY_PATHS, "/releases"],
 	frontend: [...QUALITY_PATHS, "/frontend", "/integrations"],
 	backend: [...QUALITY_PATHS, "/backend", "/integrations"],
-	devops: [...QUALITY_PATHS, "/devops", "/virtual-machines", "/integrations", "/releases"],
+	fullstack: [...QUALITY_PATHS, "/frontend", "/backend", "/integrations"],
+	devops: [
+		...QUALITY_PATHS,
+		"/devops",
+		"/virtual-machines",
+		"/integrations",
+		"/releases",
+		"/database",
+	],
 	dba: [...QUALITY_PATHS, "/database", "/backend", "/integrations"],
 	team_lead: [
 		...QUALITY_PATHS,
@@ -132,24 +165,41 @@ const ROLE_PATHS = {
 	],
 };
 
-const ALL_SOURCES = ["jenkins", "kafka", "n8n"];
-
-const INTEGRATION_ACCESS = {
-	admin: ALL_SOURCES,
-	team_lead: ALL_SOURCES,
-	devops: ALL_SOURCES,
-	backend: ["jenkins", "kafka", "n8n"],
-	frontend: ["jenkins"],
-	dba: ["jenkins"],
-	qa: [],
-};
-
 export function integrationSources(user) {
-	return INTEGRATION_ACCESS[user?.role] ?? [];
+	return user?.workspace ? user.integration_sources || [] : [];
+}
+
+export function specializations(user) {
+	const roles = user?.professional_roles?.length
+		? user.professional_roles
+		: [user?.professional_role || user?.role];
+
+	return [
+		...new Set(
+			roles
+				.flatMap((role) =>
+					role === "fullstack" ? ["frontend", "backend"] : [role],
+				)
+				.filter(Boolean),
+		),
+	];
+}
+
+export function availableStreams(user) {
+	const roles = specializations(user);
+	if (user?.role === "admin" || roles.includes("team_lead")) return [];
+	return roles
+		.map((role) => (role === "dba" ? "database" : role))
+		.filter((role) =>
+			["frontend", "backend", "qa", "devops", "database"].includes(role),
+		);
 }
 
 export function canAccessPath(user, path) {
 	if (!user?.workspace) return path === "/workspaces" || path === "/settings";
+	if (path === "/integrations") return integrationSources(user).length > 0;
+	if (path.startsWith("/integrations/"))
+		return integrationSources(user).includes(path.split("/")[2]);
 	const createPermissions = {
 		"/projects/new": "manage_projects",
 		"/tasks/new": "manage_tasks",
@@ -162,10 +212,10 @@ export function canAccessPath(user, path) {
 	};
 	const permission = createPermissions[path.replace(/\/$/, "")];
 	if (permission && !hasPermission(user, permission)) return false;
-	const source = path.match(/^\/integrations\/(jenkins|kafka|n8n)\/?$/)?.[1];
-	if (source && !integrationSources(user).includes(source)) return false;
 	if (user?.role === "admin") return true;
-	const allowed = ROLE_PATHS[user?.role] || QUALITY_PATHS;
+	const allowed = specializations(user).flatMap(
+		(role) => ROLE_PATHS[role] || QUALITY_PATHS,
+	);
 	return [...COMMON_PATHS, ...allowed].some(
 		(prefix) => path === prefix || path.startsWith(`${prefix}/`),
 	);
@@ -173,20 +223,42 @@ export function canAccessPath(user, path) {
 
 export function hasPermission(user, permission) {
 	if (!user?.workspace) return false;
-	if (["manage_tasks", "manage_documents", "view_projects"].includes(permission)) return true;
 	if (
-		user.workspace_role === "member" &&
-		["manage_team", "manage_projects", "manage_project_members", "view_team_metrics"].includes(
+		["manage_tasks", "manage_documents", "view_projects"].includes(
 			permission,
 		)
 	)
+		return true;
+	if (
+		user.workspace_role === "member" &&
+		[
+			"manage_team",
+			"manage_projects",
+			"manage_project_members",
+			"view_team_metrics",
+		].includes(permission)
+	)
 		return false;
 	if (
-		["frontend", "backend", "devops", "dba", "qa"].includes(user.professional_role) &&
+		specializations(user).some((role) =>
+			[
+				"frontend",
+				"backend",
+				"devops",
+				"dba",
+				"qa",
+				"team_lead",
+			].includes(role),
+		) &&
 		["manage_tests", "manage_defects"].includes(permission)
 	)
 		return true;
-	const permissions = ROLE_PERMISSIONS[user?.role] || [];
+	const permissions =
+		user?.role === "admin"
+			? ROLE_PERMISSIONS.admin
+			: specializations(user).flatMap(
+					(role) => ROLE_PERMISSIONS[role] || [],
+				);
 	return permissions.includes(permission) || permissions.includes("view_all");
 }
 

@@ -1,5 +1,5 @@
 import { apiFetch, API_PREFIX } from "api/client";
-import { clearToken, getToken, setToken } from "lib/auth-store";
+import { clearToken, setCSRFToken, notifySessionChanged } from "lib/auth-store";
 import { getWorkspaceId, setWorkspaceId } from "lib/workspace-store";
 
 async function loadSession(account) {
@@ -11,6 +11,14 @@ async function loadSession(account) {
 		workspaces[0] ||
 		null;
 	setWorkspaceId(workspace?.id);
+	const integrations = workspace
+		? await apiFetch(`${API_PREFIX}/config/integrations`).catch(
+				(reason) => {
+					if (reason.status === 401) throw reason;
+					return { items: [] };
+				},
+			)
+		: { items: [] };
 	return {
 		...account,
 		platform_role: account.role,
@@ -19,19 +27,21 @@ async function loadSession(account) {
 			: workspace?.professional_role || "member",
 		workspace_role: workspace?.role,
 		professional_role: workspace?.professional_role,
+		professional_roles: workspace?.professional_roles || [],
 		member_id: workspace?.member_id,
+		integration_sources: (integrations.items || [])
+			.filter((item) => item.permissions?.read)
+			.map((item) => item.integration_key),
 		workspace,
 		workspaces,
 	};
 }
 
 export const auth = {
-	hasToken() {
-		return !!getToken();
-	},
-
 	async me() {
-		return loadSession(await apiFetch(`${API_PREFIX}/auth/me`));
+		const account = await apiFetch(`${API_PREFIX}/auth/me`);
+		setCSRFToken(account.csrf_token);
+		return loadSession(account);
 	},
 
 	async login({ email, password }) {
@@ -39,12 +49,20 @@ export const auth = {
 			method: "POST",
 			body: { email, password },
 		});
-		if (res?.token) setToken(res.token);
+		setCSRFToken(res.csrf_token);
+		notifySessionChanged();
 		setWorkspaceId(null);
 		return loadSession(res.user);
 	},
 
-	async register({ email, password, full_name, invite_token, workspace_type, company_name }) {
+	async register({
+		email,
+		password,
+		full_name,
+		invite_token,
+		workspace_type,
+		company_name,
+	}) {
 		const res = await apiFetch(`${API_PREFIX}/auth/register`, {
 			method: "POST",
 			body: {
@@ -55,7 +73,8 @@ export const auth = {
 				...(invite_token ? {} : { workspace_type, company_name }),
 			},
 		});
-		if (res?.token) setToken(res.token);
+		setCSRFToken(res.csrf_token);
+		notifySessionChanged();
 		setWorkspaceId(res.workspace?.id);
 		return loadSession(res.user);
 	},
@@ -66,18 +85,15 @@ export const auth = {
 			body: { current, next },
 		});
 		clearToken();
+		notifySessionChanged();
 		setWorkspaceId(null);
 		window.location.assign("/login");
 	},
 
 	async logout() {
+		await apiFetch(`${API_PREFIX}/auth/logout`, { method: "POST" });
 		setWorkspaceId(null);
-		try {
-			await apiFetch(`${API_PREFIX}/auth/logout`, { method: "POST" });
-		} catch {
-			clearToken();
-			return;
-		}
 		clearToken();
+		notifySessionChanged();
 	},
 };

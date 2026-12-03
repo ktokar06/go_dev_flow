@@ -4,7 +4,7 @@ import ReleaseDialog from "components/releases/ReleaseDialog";
 import { useCollection } from "hooks/useCollection";
 
 export const Route = createFileRoute("/_authed/releases_/new")({
-	head: () => ({ meta: [{ title: "Новый релиз — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новый релиз - GoDevFlow" }] }),
 	component: NewRelease,
 });
 function NewRelease() {

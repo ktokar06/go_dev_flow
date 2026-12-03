@@ -5,7 +5,9 @@ import { useCollection } from "hooks/useCollection";
 import { cn } from "lib/utils";
 
 function useResults(query) {
-	const tasksQuery = useCollection("Task", { enabled: Boolean(query.trim()) });
+	const tasksQuery = useCollection("Task", {
+		enabled: Boolean(query.trim()),
+	});
 	const projectsQuery = useCollection("Project", {
 		sort: "name",
 		enabled: Boolean(query.trim()),
@@ -41,7 +43,10 @@ function useResults(query) {
 				kind: "project",
 				label: project.name,
 				meta: project.key || "Проект",
-				target: { to: "/projects/$projectId", params: { projectId: project.id } },
+				target: {
+					to: "/projects/$projectId",
+					params: { projectId: project.id },
+				},
 			}));
 		return [...taskHits, ...projectHits];
 	}, [term, tasks, projects]);
@@ -67,7 +72,8 @@ function SearchField({ autoFocus = false, onDone, className }) {
 
 	useEffect(() => setActive(0), [query]);
 	useEffect(() => {
-		const close = (event) => !rootRef.current?.contains(event.target) && setOpen(false);
+		const close = (event) =>
+			!rootRef.current?.contains(event.target) && setOpen(false);
 		document.addEventListener("pointerdown", close);
 		return () => document.removeEventListener("pointerdown", close);
 	}, []);
@@ -88,7 +94,12 @@ function SearchField({ autoFocus = false, onDone, className }) {
 		} else if (event.key === "ArrowUp") {
 			event.preventDefault();
 			setActive((i) => Math.max(i - 1, 0));
-		} else if (event.key === "Enter" && query.trim() && !loading && !error) {
+		} else if (
+			event.key === "Enter" &&
+			query.trim() &&
+			!loading &&
+			!error
+		) {
 			event.preventDefault();
 			go(results[active]);
 		} else if (event.key === "Escape" && open) {
@@ -103,11 +114,18 @@ function SearchField({ autoFocus = false, onDone, className }) {
 		<div ref={rootRef} className={cn("relative", className)}>
 			<label
 				className="search-field flex h-10 items-center gap-2 px-3.5"
-				onPointerDown={(event) => (event.currentTarget.dataset.pointer = "true")}
-				onKeyDown={(event) => delete event.currentTarget.dataset.pointer}
+				onPointerDown={(event) =>
+					(event.currentTarget.dataset.pointer = "true")
+				}
+				onKeyDown={(event) =>
+					delete event.currentTarget.dataset.pointer
+				}
 				onBlur={(event) => delete event.currentTarget.dataset.pointer}
 			>
-				<Search aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+				<Search
+					aria-hidden="true"
+					className="h-4 w-4 shrink-0 text-muted-foreground"
+				/>
 				<span className="sr-only">Поиск задач и проектов</span>
 				<input
 					role="combobox"
@@ -115,7 +133,9 @@ function SearchField({ autoFocus = false, onDone, className }) {
 					aria-controls={listId}
 					aria-autocomplete="list"
 					aria-activedescendant={
-						showList && results[active] ? `${listId}-${active}` : undefined
+						showList && results[active]
+							? `${listId}-${active}`
+							: undefined
 					}
 					autoFocus={autoFocus}
 					value={query}
@@ -134,41 +154,61 @@ function SearchField({ autoFocus = false, onDone, className }) {
 					{error && (
 						<div role="alert" className="p-3 text-sm">
 							Не удалось загрузить результаты.{" "}
-							<button type="button" className="underline" onClick={retry}>
+							<button
+								type="button"
+								className="underline"
+								onClick={retry}
+							>
 								Повторить поиск
 							</button>
 						</div>
 					)}
-					<ul id={listId} role="listbox" aria-label="Результаты поиска" className="p-1.5">
+					<ul
+						id={listId}
+						role="listbox"
+						aria-label="Результаты поиска"
+						className="p-1.5"
+					>
 						{loading && (
-							<li className="px-3 py-3 text-[13px] text-muted-foreground">Ищем…</li>
+							<li className="px-3 py-3 text-[13px] text-muted-foreground">
+								Ищем…
+							</li>
 						)}
 						{!loading && !error && results.length === 0 && (
 							<li className="px-3 py-3 text-[13px] text-muted-foreground">
-								Ничего не найдено. Enter — открыть список задач.
+								Ничего не найдено. Enter - открыть список задач.
 							</li>
 						)}
 						{results.map((result, index) => {
-							const Icon = result.kind === "task" ? ListChecks : FolderKanban;
+							const Icon =
+								result.kind === "task"
+									? ListChecks
+									: FolderKanban;
 							return (
 								<li
 									key={result.id}
 									id={`${listId}-${index}`}
 									role="option"
 									aria-selected={index === active}
-									onPointerDown={(event) => event.preventDefault()}
+									onPointerDown={(event) =>
+										event.preventDefault()
+									}
 									onClick={() => go(result)}
 									onMouseEnter={() => setActive(index)}
 									className={cn(
 										"flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px]",
-										index === active && "bg-foreground/[0.06]",
+										index === active &&
+											"bg-foreground/[0.06]",
 									)}
 								>
 									<Icon
 										aria-hidden="true"
 										className="h-4 w-4 shrink-0 text-muted-foreground"
 									/>
-									<span title={result.label} className="min-w-0 flex-1 truncate">
+									<span
+										title={result.label}
+										className="min-w-0 flex-1 truncate"
+									>
 										{result.label}
 									</span>
 									<span

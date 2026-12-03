@@ -6,9 +6,11 @@ import { useAuth } from "lib/AuthContext";
 import { hasPermission } from "lib/roles";
 import Button from "components/common/ActionButton";
 import { Input } from "components/common/FormFields";
+import { useFeatureAvailability } from "hooks/useFeatureAvailability";
 
 export default function ReleaseOperations({ release, onChanged }) {
 	const { user } = useAuth();
+	const delivery = useFeatureAvailability("release_delivery");
 	const [jobs, setJobs] = useState({
 		ci_job: release.ci_job || "",
 		deploy_job: release.deploy_job || "",
@@ -74,7 +76,10 @@ export default function ReleaseOperations({ release, onChanged }) {
 								<Input
 									value={jobs[key]}
 									onChange={(event) =>
-										setJobs({ ...jobs, [key]: event.target.value })
+										setJobs({
+											...jobs,
+											[key]: event.target.value,
+										})
 									}
 								/>
 							</label>
@@ -105,7 +110,11 @@ export default function ReleaseOperations({ release, onChanged }) {
 						className="flex flex-wrap gap-2"
 						onSubmit={(event) => {
 							event.preventDefault();
-							run(() => releaseAction(release.id, "rollback", { version }));
+							run(() =>
+								releaseAction(release.id, "rollback", {
+									version,
+								}),
+							);
 						}}
 					>
 						<Input
@@ -115,7 +124,11 @@ export default function ReleaseOperations({ release, onChanged }) {
 							value={version}
 							onChange={(event) => setVersion(event.target.value)}
 						/>
-						<Button type="submit" variant="outline" disabled={busy}>
+						<Button
+							type="submit"
+							variant="outline"
+							disabled={busy || !delivery.available}
+						>
 							Откатить
 						</Button>
 					</form>
@@ -132,14 +145,19 @@ export default function ReleaseOperations({ release, onChanged }) {
 				</Button>
 			</div>
 			{!deployments.length && (
-				<p className="text-sm text-muted-foreground">Развёртываний пока нет.</p>
+				<p className="text-sm text-muted-foreground">
+					Развёртываний пока нет.
+				</p>
 			)}
 			{deployments.map((item) => (
-				<div key={item.id} className="space-y-2 border-t border-border pt-3">
+				<div
+					key={item.id}
+					className="space-y-2 border-t border-border pt-3"
+				>
 					<p className="break-all text-sm">
-						{item.version} · {item.status} · {item.id}
+						{item.target_version} · {item.status} · {item.id}
 					</p>
-					{canDeploy && (
+					{canDeploy && delivery.available && (
 						<div className="flex flex-wrap gap-2">
 							<Input
 								className="max-w-xs"
@@ -149,7 +167,10 @@ export default function ReleaseOperations({ release, onChanged }) {
 								placeholder="Номер сборки, если известен"
 								value={builds[item.id] || ""}
 								onChange={(event) =>
-									setBuilds({ ...builds, [item.id]: event.target.value })
+									setBuilds({
+										...builds,
+										[item.id]: event.target.value,
+									})
 								}
 							/>
 							<Button
@@ -157,12 +178,23 @@ export default function ReleaseOperations({ release, onChanged }) {
 								disabled={busy}
 								onClick={() =>
 									run(() =>
-										releaseAction(release.id, "deployment-status", {
-											deployment_id: item.id,
-											...(builds[item.id]
-												? { build_number: Number(builds[item.id]) }
-												: {}),
-										}),
+										releaseAction(
+											release.id,
+											"deployment-status",
+											{
+												deployment_id: item.id,
+												...(builds[item.id]
+													? {
+															build_number:
+																Number(
+																	builds[
+																		item.id
+																	],
+																),
+														}
+													: {}),
+											},
+										),
 									)
 								}
 							>

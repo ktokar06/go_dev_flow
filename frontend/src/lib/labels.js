@@ -15,7 +15,14 @@ export const TASK_STATUS = {
 	done: { label: "Готово", className: "chip-ok" },
 };
 
-export const TASK_STATUS_ORDER = ["backlog", "todo", "in_progress", "review", "testing", "done"];
+export const TASK_STATUS_ORDER = [
+	"backlog",
+	"todo",
+	"in_progress",
+	"review",
+	"testing",
+	"done",
+];
 
 export const TASK_TYPE = {
 	story: { label: "Story", className: "chip-info" },

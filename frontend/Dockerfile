@@ -1,11 +1,12 @@
-FROM node:22-alpine
+FROM docker.io/library/node:24-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-ENV HOST=0.0.0.0
-ENV PORT=5174
-ENV BROWSER=none
-ENV DISABLE_ESLINT_PLUGIN=true
+ARG REACT_APP_API_BASE_URL=""
+RUN npm run build
+
+FROM docker.io/nginxinc/nginx-unprivileged:1.28-alpine
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/build /usr/share/nginx/html
 EXPOSE 5174
-CMD ["npm", "start"]

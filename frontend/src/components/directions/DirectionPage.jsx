@@ -1,5 +1,12 @@
 import { Link, useNavigate, useRouterState } from "lib/navigation";
-import { Bug, FlaskConical, ListChecks, Plus, Server, Users } from "components/ui/icons";
+import {
+	Bug,
+	FlaskConical,
+	ListChecks,
+	Plus,
+	Server,
+	Users,
+} from "components/ui/icons";
 import PageHeader from "components/common/PageHeader";
 import ActionButton from "components/common/ActionButton";
 import StatusChip from "components/common/StatusChip";
@@ -13,13 +20,13 @@ import { useCollection } from "hooks/useCollection";
 import { DEFECT_SEVERITY, TEST_RESULT } from "lib/labels";
 import { formatDate } from "lib/format";
 import { useAuth } from "lib/AuthContext";
-import { useMe } from "hooks/useMe";
 
 const CONFIG = {
 	frontend: {
 		title: "Frontend",
 		stream: "frontend",
-		description: "Экраны продукта, доступность, производительность и клиентский код.",
+		description:
+			"Экраны продукта, доступность, производительность и клиентский код.",
 		catalogs: [["screen", "Экраны"]],
 	},
 	backend: {
@@ -41,26 +48,7 @@ const CONFIG = {
 };
 
 export default function DirectionPage({ direction }) {
-	const { user } = useAuth();
-	return user?.role === "team_lead" ? (
-		<LeadDirection key={direction} direction={direction} />
-	) : (
-		<GeneralDirection direction={direction} />
-	);
-}
-
-function LeadDirection({ direction }) {
-	const data = useMe(`direction/${direction}`);
-	return (
-		<DataBoundary
-			loading={data.loading}
-			error={data.error}
-			onRetry={data.retry}
-			errorTitle="Обзор команды не загрузился"
-		>
-			<DirectionView direction={direction} data={data.meta} team={data.meta.team} />
-		</DataBoundary>
-	);
+	return <GeneralDirection direction={direction} />;
 }
 
 function GeneralDirection({ direction }) {
@@ -106,9 +94,12 @@ function DirectionView({ direction, data, team }) {
 			search: next === "overview" ? {} : { tab: next },
 			replace: true,
 		});
-	const by = (list = []) => list.filter((item) => item.stream === config.stream);
+	const by = (list = []) =>
+		list.filter((item) => item.stream === config.stream);
 	const dirTasks = by(data.tasks);
-	const dirDefects = by(data.defects).filter((d) => !["resolved", "closed"].includes(d.status));
+	const dirDefects = by(data.defects).filter(
+		(d) => !["resolved", "closed"].includes(d.status),
+	);
 	const dirCases = by(data.cases);
 	const dirFiles = by(data.files);
 	const dirMembers = by(data.members);
@@ -135,7 +126,10 @@ function DirectionView({ direction, data, team }) {
 						: config.description
 				}
 			>
-				<ActionButton variant="outline" onClick={() => navigate({ to: "/defects/new" })}>
+				<ActionButton
+					variant="outline"
+					onClick={() => navigate({ to: "/defects/new" })}
+				>
 					<Bug /> Баг-репорт
 				</ActionButton>
 				<ActionButton onClick={() => navigate({ to: "/tasks/new" })}>
@@ -147,7 +141,11 @@ function DirectionView({ direction, data, team }) {
 				<Metric
 					icon={ListChecks}
 					label="Задачи в работе"
-					value={dirTasks.filter((t) => !["done", "backlog"].includes(t.status)).length}
+					value={
+						dirTasks.filter(
+							(t) => !["done", "backlog"].includes(t.status),
+						).length
+					}
 					hint={`${dirTasks.filter((t) => t.blocked).length} заблокировано`}
 				/>
 				<Metric
@@ -177,7 +175,11 @@ function DirectionView({ direction, data, team }) {
 				/>
 			</div>
 
-			<nav role="tablist" aria-label="Разделы направления" className="jira-tabs flex">
+			<nav
+				role="tablist"
+				aria-label="Разделы направления"
+				className="jira-tabs flex"
+			>
 				{TABS.map(([id, label]) => (
 					<button
 						key={id}
@@ -188,12 +190,15 @@ function DirectionView({ direction, data, team }) {
 						aria-controls="direction-panel"
 						tabIndex={tab === id ? 0 : -1}
 						onKeyDown={(event) => {
-							const index = TABS.findIndex(([value]) => value === id);
+							const index = TABS.findIndex(
+								([value]) => value === id,
+							);
 							const next =
 								event.key === "ArrowRight"
 									? (index + 1) % TABS.length
 									: event.key === "ArrowLeft"
-										? (index + TABS.length - 1) % TABS.length
+										? (index + TABS.length - 1) %
+											TABS.length
 										: event.key === "Home"
 											? 0
 											: event.key === "End"
@@ -202,7 +207,11 @@ function DirectionView({ direction, data, team }) {
 							if (next === null) return;
 							event.preventDefault();
 							setTab(TABS[next][0]);
-							document.getElementById(`direction-tab-${TABS[next][0]}`)?.focus();
+							document
+								.getElementById(
+									`direction-tab-${TABS[next][0]}`,
+								)
+								?.focus();
 						}}
 						onClick={() => setTab(id)}
 						className={`jira-tab relative ${tab === id ? "is-active font-semibold" : ""}`}
@@ -218,7 +227,15 @@ function DirectionView({ direction, data, team }) {
 				aria-labelledby={`direction-tab-${tab}`}
 				tabIndex={0}
 			>
-				{tab === "code" && <div className="mb-5"><DirectionRepositories key={direction} direction={direction} showFiles /></div>}
+				{tab === "code" && (
+					<div className="mb-5">
+						<DirectionRepositories
+							key={direction}
+							direction={direction}
+							showFiles
+						/>
+					</div>
+				)}
 				{config.catalogs.map(
 					([kind, label]) =>
 						kind !== "vms" &&
@@ -226,7 +243,9 @@ function DirectionView({ direction, data, team }) {
 							<section key={kind} aria-label={label}>
 								<ServiceCatalog
 									kind={kind}
-									items={dirServices.filter((s) => s.kind === kind)}
+									items={dirServices.filter(
+										(s) => s.kind === kind,
+									)}
 								/>
 							</section>
 						),
@@ -236,7 +255,9 @@ function DirectionView({ direction, data, team }) {
 
 				{tab === "code" && dirFiles.length > 0 && (
 					<section className="panel !p-0 overflow-hidden">
-						<h3 className="px-4 py-3 text-sm font-semibold">Файлы, сохранённые в GoDevFlow</h3>
+						<h3 className="px-4 py-3 text-sm font-semibold">
+							Файлы, сохранённые в GoDevFlow
+						</h3>
 						<CodeFileList files={dirFiles} />
 					</section>
 				)}
@@ -244,7 +265,11 @@ function DirectionView({ direction, data, team }) {
 				{tab === "overview" && (
 					<div className="grid gap-5 xl:grid-cols-2">
 						<Block
-							title={team ? "Задачи моей команды" : "Задачи направления"}
+							title={
+								team
+									? "Задачи моей команды"
+									: "Задачи направления"
+							}
 							to={team ? undefined : "/tasks/list"}
 							empty="Задач нет."
 						>
@@ -255,7 +280,9 @@ function DirectionView({ direction, data, team }) {
 									params={{ taskId: task.id }}
 									title={task.title}
 									code={task.issue_key}
-									right={<StatusLozenge status={task.status} />}
+									right={
+										<StatusLozenge status={task.status} />
+									}
 									person={task.assignee_name}
 									meta={
 										task.due_date
@@ -277,7 +304,12 @@ function DirectionView({ direction, data, team }) {
 									params={{ defectId: d.id }}
 									title={d.title}
 									code={`BUG-${d.id.slice(0, 4).toUpperCase()}`}
-									right={<StatusChip map={DEFECT_SEVERITY} value={d.severity} />}
+									right={
+										<StatusChip
+											map={DEFECT_SEVERITY}
+											value={d.severity}
+										/>
+									}
 									person={d.assignee_name}
 								/>
 							))}
@@ -305,15 +337,22 @@ function DirectionView({ direction, data, team }) {
 								/>
 							))}
 						</Block>
-						<Block title="Люди направления" empty="Нет сотрудников.">
+						<Block
+							title="Люди направления"
+							empty="Нет сотрудников."
+						>
 							{dirMembers.map((m) => (
 								<Row
 									key={m.id}
 									to="/team/$memberId"
 									params={{ memberId: m.id }}
 									title={m.name}
-									meta={`${m.role} · ${m.team || "—"}`}
-									right={<span className="num text-[13px]">{m.load ?? 0}%</span>}
+									meta={`${m.role} · ${m.team || "-"}`}
+									right={
+										<span className="num text-[13px]">
+											{m.load ?? 0}%
+										</span>
+									}
 									person={m.name}
 								/>
 							))}
@@ -330,9 +369,14 @@ function Metric({ icon: Icon, label, value, hint, tone }) {
 		<section className="panel">
 			<div className="flex items-center justify-between">
 				<span className="eyebrow">{label}</span>
-				<Icon aria-hidden="true" className="h-4 w-4 text-[var(--ds-text-subtlest)]" />
+				<Icon
+					aria-hidden="true"
+					className="h-4 w-4 text-[var(--ds-text-subtlest)]"
+				/>
 			</div>
-			<p className="num mt-2 text-[28px] font-semibold leading-none">{value}</p>
+			<p className="num mt-2 text-[28px] font-semibold leading-none">
+				{value}
+			</p>
 			{hint && (
 				<p
 					className={`mt-2 text-[13px] ${tone === "risk" ? "gdf-error-text" : "text-[var(--ds-text-subtle)]"}`}
@@ -359,7 +403,9 @@ function Block({ title, to, empty, children }) {
 			{list.length ? (
 				<ul className="max-h-96 overflow-y-auto divide-y">{list}</ul>
 			) : (
-				<p className="px-4 py-4 text-[14px] text-[var(--ds-text-subtle)]">{empty}</p>
+				<p className="px-4 py-4 text-[14px] text-[var(--ds-text-subtle)]">
+					{empty}
+				</p>
 			)}
 		</section>
 	);
@@ -371,7 +417,7 @@ function Row({ to, params, title, code, meta, right, person }) {
 			<Link
 				to={to}
 				params={params}
-				className="flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--ds-bg-neutral)]"
+				className="flex items-center gap-3 px-4 py-2.5"
 			>
 				<Avatar name={person} size={24} />
 				<span className="min-w-0 flex-1">

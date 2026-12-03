@@ -13,8 +13,22 @@ import (
 func ValidateURL(raw string) error {
 	parsed, err := url.ParseRequestURI(raw)
 
-	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil || parsed.Fragment != "" {
+	if err != nil || parsed.Hostname() == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil || parsed.Fragment != "" || parsed.RawQuery != "" || parsed.ForceQuery {
 		return errors.New("integration URL must use http or https without credentials or fragment")
+	}
+
+	return nil
+}
+
+func ValidateCredentialTransport(cfg Config) error {
+	if cfg.Username == "" && cfg.Token == "" {
+		return nil
+	}
+
+	u, err := url.Parse(cfg.BaseURL)
+
+	if err != nil || u.Scheme != "https" {
+		return errors.New("интеграции с credentials требуют HTTPS")
 	}
 
 	return nil
@@ -44,6 +58,7 @@ func dialIntegration(ctx context.Context, network, address string) (net.Conn, er
 	if err != nil {
 		return nil, err
 	}
+
 	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 
 	if err != nil {
@@ -53,6 +68,7 @@ func dialIntegration(ctx context.Context, network, address string) (net.Conn, er
 	if len(addresses) == 0 {
 		return nil, errors.New("integration host has no addresses")
 	}
+
 	allowed := privateTargetAllowed(address)
 
 	for _, resolved := range addresses {
@@ -60,6 +76,7 @@ func dialIntegration(ctx context.Context, network, address string) (net.Conn, er
 			return nil, errors.New("integration address is restricted; configure INTEGRATION_PRIVATE_TARGETS for trusted services")
 		}
 	}
+
 	dialer := net.Dialer{Timeout: 5 * time.Second}
 	var lastError error
 
@@ -69,6 +86,7 @@ func dialIntegration(ctx context.Context, network, address string) (net.Conn, er
 		if err == nil {
 			return conn, nil
 		}
+
 		lastError = err
 	}
 

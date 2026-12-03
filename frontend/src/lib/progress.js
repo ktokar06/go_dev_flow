@@ -1,4 +1,11 @@
-const TASK_STAGE = { backlog: 0, todo: 15, in_progress: 45, review: 70, testing: 88, done: 100 };
+const TASK_STAGE = {
+	backlog: 0,
+	todo: 15,
+	in_progress: 45,
+	review: 70,
+	testing: 88,
+	done: 100,
+};
 
 export const taskProgress = (task) => TASK_STAGE[task?.status] ?? 0;
 

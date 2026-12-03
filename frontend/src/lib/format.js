@@ -16,22 +16,24 @@ export function initials(name = "") {
 }
 
 export function formatDate(value, pattern = "d MMM yyyy") {
-	if (!value) return "—";
+	if (!value) return "-";
 	const date = typeof value === "string" ? parseISO(value) : new Date(value);
-	if (Number.isNaN(date.getTime())) return "—";
+	if (Number.isNaN(date.getTime())) return "-";
 	return format(date, pattern);
 }
 
 export function relativeTime(value) {
-	if (!value) return "—";
+	if (!value) return "-";
 	const date = new Date(value);
-	if (Number.isNaN(date.getTime())) return "—";
+	if (Number.isNaN(date.getTime())) return "-";
 	const diff = Math.round((date.getTime() - Date.now()) / 60000);
 	if (Math.abs(diff) < 1) return "только что";
 	const formatter = new Intl.RelativeTimeFormat("ru", { numeric: "auto" });
 	if (Math.abs(diff) < 60) return formatter.format(diff, "minute");
-	if (Math.abs(diff) < 1440) return formatter.format(Math.round(diff / 60), "hour");
-	if (Math.abs(diff) < 10080) return formatter.format(Math.round(diff / 1440), "day");
+	if (Math.abs(diff) < 1440)
+		return formatter.format(Math.round(diff / 60), "hour");
+	if (Math.abs(diff) < 10080)
+		return formatter.format(Math.round(diff / 1440), "day");
 	return formatDate(value);
 }
 
@@ -40,4 +42,5 @@ export const formatNumber = (value) =>
 		Number.isFinite(Number(value)) ? Number(value) : 0,
 	);
 
-export const ratio = (part, total) => (total ? Math.round((part / total) * 100) : 0);
+export const ratio = (part, total) =>
+	total ? Math.round((part / total) * 100) : 0;

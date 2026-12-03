@@ -1,4 +1,9 @@
-const AUTH_PAGES = new Set(["/login", "/register", "/forgot-password", "/reset-password"]);
+const AUTH_PAGES = new Set([
+	"/login",
+	"/register",
+	"/forgot-password",
+	"/reset-password",
+]);
 
 export function safeReturnTo(search) {
 	if (typeof window === "undefined") return "/dashboard";
@@ -7,7 +12,9 @@ export function safeReturnTo(search) {
 			? new URLSearchParams(search)
 			: new URLSearchParams(search ?? window.location.search);
 	const raw =
-		typeof search === "object" && search?.returnTo ? search.returnTo : params.get("returnTo");
+		typeof search === "object" && search?.returnTo
+			? search.returnTo
+			: params.get("returnTo");
 	return sanitizeReturnTo(raw);
 }
 
@@ -16,9 +23,14 @@ function sanitizeReturnTo(raw) {
 	try {
 		const url = new URL(raw, window.location.origin);
 		if (url.origin !== window.location.origin) return "/dashboard";
-		if (AUTH_PAGES.has(url.pathname.replace(/\/+$/, "") || "/")) return "/dashboard";
+		if (AUTH_PAGES.has(url.pathname.replace(/\/+$/, "") || "/"))
+			return "/dashboard";
 		const path = url.pathname + url.search;
-		if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\"))
+		if (
+			!path.startsWith("/") ||
+			path.startsWith("//") ||
+			path.includes("\\")
+		)
 			return "/dashboard";
 		return path;
 	} catch {

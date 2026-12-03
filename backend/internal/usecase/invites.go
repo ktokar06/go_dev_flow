@@ -47,6 +47,7 @@ func (u *Invitations) Accept(ctx context.Context, token, userID, email string) (
 		if invite.Email != "" && !strings.EqualFold(invite.Email, email) {
 			return ErrInviteRecipient
 		}
+
 		memberID, err := tx.EnsureMember(ctx, userID, email)
 
 		if err != nil {
@@ -60,6 +61,7 @@ func (u *Invitations) Accept(ctx context.Context, token, userID, email string) (
 		if err = tx.ConsumeInvite(ctx, token, email); err != nil {
 			return err
 		}
+
 		projectID = invite.ProjectID
 		return nil
 	})

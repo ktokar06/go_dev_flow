@@ -11,10 +11,12 @@ const SENIORITY = {
 	principal: { label: "Principal", className: "chip-neutral" },
 };
 
-export const SENIORITY_OPTIONS = Object.entries(SENIORITY).map(([value, item]) => ({
-	value,
-	label: item.label,
-}));
+export const SENIORITY_OPTIONS = Object.entries(SENIORITY).map(
+	([value, item]) => ({
+		value,
+		label: item.label,
+	}),
+);
 
 function gradeKey(value) {
 	return String(value || "")

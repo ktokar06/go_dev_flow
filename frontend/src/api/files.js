@@ -4,6 +4,7 @@ export async function uploadPrivateFile(file) {
 	const form = new FormData();
 	form.append("file", file);
 	const res = await fetch(`${API_BASE}${API_PREFIX}/files`, {
+		credentials: "include",
 		method: "POST",
 		headers: sessionHeaders(),
 		body: form,
@@ -13,9 +14,13 @@ export async function uploadPrivateFile(file) {
 }
 
 export async function createFileSignedUrl(fileUri) {
-	const res = await fetch(`${API_BASE}${API_PREFIX}/files/${encodeURIComponent(fileUri)}`, {
-		headers: sessionHeaders(),
-	});
+	const res = await fetch(
+		`${API_BASE}${API_PREFIX}/files/${encodeURIComponent(fileUri)}`,
+		{
+			credentials: "include",
+			headers: sessionHeaders(),
+		},
+	);
 	if (!res.ok) throw new Error(`Could not resolve file URL (${res.status})`);
 	return URL.createObjectURL(await res.blob());
 }

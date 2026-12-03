@@ -28,7 +28,7 @@ export const INTEGRATIONS = {
 	jenkins: {
 		name: "Jenkins",
 		role: "CI/CD",
-		description: "Запуск job, статус последней сборки, события сборок и деплоев.",
+		description: "Задания CI, история сборок и подключение Jenkins.",
 		urlHint: "Адрес Jenkins, например https://ci.company.dev/jenkins",
 		userLabel: "Пользователь Jenkins",
 		tokenLabel: "API token",
@@ -37,22 +37,26 @@ export const INTEGRATIONS = {
 				id: "build",
 				label: "Запустить job",
 				fields: [
-					{ id: "job", label: "Job", placeholder: "mobile-web" },
-					{ id: "branch", label: "BRANCH (необязательно)", placeholder: "main" },
+					{ id: "job", label: "Job", placeholder: "web-build" },
+					{
+						id: "branch",
+						label: "BRANCH (необязательно)",
+						placeholder: "main",
+					},
 				],
 			},
 			{
 				id: "last-build",
 				label: "Статус последней сборки",
-				fields: [{ id: "job", label: "Job", placeholder: "mobile-web" }],
+				fields: [{ id: "job", label: "Job", placeholder: "web-build" }],
 			},
 		],
 	},
 	kafka: {
 		name: "Kafka",
 		role: "Шина событий",
-		description: "Публикация событий в топики через Kafka REST Proxy.",
-		urlHint: "Адрес Kafka REST Proxy, например http://kafka-rest:8082",
+		description: "Топики, разделы и сообщения через Kafka REST Proxy.",
+		urlHint: "HTTPS-адрес Kafka REST Proxy",
 		userLabel: "Пользователь (если включена авторизация)",
 		tokenLabel: "Пароль / API key",
 		actions: [
@@ -60,7 +64,11 @@ export const INTEGRATIONS = {
 				id: "publish",
 				label: "Опубликовать событие",
 				fields: [
-					{ id: "topic", label: "Топик", placeholder: "release.events" },
+					{
+						id: "topic",
+						label: "Топик",
+						placeholder: "release.events",
+					},
 					{ id: "key", label: "Ключ", placeholder: "release-2.4" },
 					{
 						id: "value",
@@ -75,7 +83,7 @@ export const INTEGRATIONS = {
 	n8n: {
 		name: "n8n",
 		role: "Автоматизация",
-		description: "Запуск workflow по webhook и приём результатов обратно в GoDevFlow.",
+		description: "Процессы автоматизации, узлы и webhooks n8n.",
 		urlHint: "Адрес n8n, например https://n8n.company.dev",
 		userLabel: "Пользователь (basic auth, если включён)",
 		tokenLabel: "API key n8n",
@@ -84,7 +92,11 @@ export const INTEGRATIONS = {
 				id: "trigger",
 				label: "Запустить workflow",
 				fields: [
-					{ id: "webhook", label: "Путь webhook", placeholder: "test-failure" },
+					{
+						id: "webhook",
+						label: "Путь webhook",
+						placeholder: "test-failure",
+					},
 					{
 						id: "payload",
 						label: "Данные (JSON)",

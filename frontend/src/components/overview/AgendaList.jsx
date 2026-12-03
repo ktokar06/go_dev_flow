@@ -9,9 +9,15 @@ const TYPES = {
 	retrospective: "Ретро",
 };
 
-export default function AgendaList({ meetings, empty = "Встреч нет", onSelect }) {
+export default function AgendaList({
+	meetings,
+	empty = "Встреч нет",
+	onSelect,
+}) {
 	if (!meetings.length) {
-		return <p className="py-3 text-[13px] text-muted-foreground">{empty}</p>;
+		return (
+			<p className="py-3 text-[13px] text-muted-foreground">{empty}</p>
+		);
 	}
 
 	return (
@@ -37,12 +43,20 @@ export default function AgendaList({ meetings, empty = "Встреч нет", on
 								</span>
 								<span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
 									<span className="inline-flex items-center gap-1">
-										<Clock aria-hidden="true" className="h-3 w-3" />
+										<Clock
+											aria-hidden="true"
+											className="h-3 w-3"
+										/>
 										{meeting.duration} мин
 									</span>
 									<span className="inline-flex items-center gap-1">
-										<Users aria-hidden="true" className="h-3 w-3" />
-										<span className="sr-only">участников:</span>
+										<Users
+											aria-hidden="true"
+											className="h-3 w-3"
+										/>
+										<span className="sr-only">
+											участников:
+										</span>
 										{participants}
 									</span>
 									<span className="chip-idle">

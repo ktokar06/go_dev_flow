@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Copy, PlugZap, Play, Save } from "components/ui/icons";
+import { Copy, PlugZap, Save } from "components/ui/icons";
 import { toast } from "lib/toast";
 import ActionButton from "components/common/ActionButton";
 import { Spinner } from "components/common/States";
-import { Field, TextArea, TextInput } from "components/common/FormFields";
+import { Field, TextInput, TextArea } from "components/common/FormFields";
 import {
 	INTEGRATIONS,
 	runIntegrationAction,
@@ -20,12 +20,13 @@ const STATUS = {
 	disconnected: ["chip-idle", "Не подключено"],
 };
 
-function parseJSON(text) {
-	if (!text?.trim()) return {};
-	return JSON.parse(text);
-}
-
-export default function ConnectorPanel({ integrationKey, config, canManage, onSaved, onEvent }) {
+export default function ConnectorPanel({
+	integrationKey,
+	config,
+	canManage,
+	onSaved,
+	onEvent,
+}) {
 	const meta = INTEGRATIONS[integrationKey];
 	const [form, setForm] = useState({
 		base_url: "",
@@ -36,11 +37,21 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 	});
 	const [busy, setBusy] = useState("");
 	const [result, setResult] = useState(null);
-	const [inputs, setInputs] = useState({});
+	const [policy, setPolicy] = useState({ resources: [], workflows: [] });
+	useEffect(() => {
+		setPolicy({
+			resources: config?.access_policy?.resources || [],
+			workflows: config?.access_policy?.workflows || [],
+		});
+	}, [config]);
 	const dirty =
 		form.base_url !== (config?.base_url || "") ||
 		form.enabled !== Boolean(config?.enabled) ||
-		Boolean(form.username || form.token || form.webhook_secret);
+		Boolean(form.username || form.token || form.webhook_secret) ||
+		JSON.stringify(policy.resources) !==
+			JSON.stringify(config?.access_policy?.resources || []) ||
+		JSON.stringify(policy.workflows) !==
+			JSON.stringify(config?.access_policy?.workflows || []);
 
 	useEffect(
 		() =>
@@ -56,20 +67,34 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 	const set = (key) => (e) =>
 		setForm({
 			...form,
-			[key]: e.target.type === "checkbox" ? e.target.checked : e.target.value,
+			[key]:
+				e.target.type === "checkbox"
+					? e.target.checked
+					: e.target.value,
 		});
 	const [chip, label] = STATUS[config?.status] || STATUS.disconnected;
 
 	const save = async (event) => {
 		event.preventDefault();
 		if (busy) return;
-		if (form.enabled && !/^https?:\/\//.test(form.base_url))
-			return toast.error("Адрес должен начинаться с http:// или https://");
+		if (
+			(form.enabled || form.base_url) &&
+			!/^https:\/\//.test(form.base_url)
+		)
+			return toast.error("Адрес должен начинаться с https://");
 		setBusy("save");
 		try {
-			await updateIntegrationConfig(integrationKey, form);
+			await updateIntegrationConfig(integrationKey, {
+				...form,
+				access_policy: policy,
+			});
 			toast.success(`${meta.name}: настройки сохранены`);
-			setForm((current) => ({ ...current, username: "", token: "", webhook_secret: "" }));
+			setForm((current) => ({
+				...current,
+				username: "",
+				token: "",
+				webhook_secret: "",
+			}));
 			await onSaved?.();
 		} catch (error) {
 			toast.error(
@@ -87,9 +112,13 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 		setBusy(action);
 		setResult(null);
 		try {
-			const res = await runIntegrationAction(integrationKey, action, body);
+			const res = await runIntegrationAction(
+				integrationKey,
+				action,
+				body,
+			);
 			const text = res.ok
-				? `${res.status || "200"} · Операция выполнена`
+				? `${res.status || "200"} · ${res.message || "Операция выполнена"}`
 				: `${res.status || "Ошибка"} · ${res.message || "Провайдер не выполнил операцию"}`;
 			setResult({ ok: res.ok, text, data: res.data });
 			res.ok
@@ -107,28 +136,14 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 		}
 	};
 
-	const runAction = (action) => {
-		const values = inputs[action.id] || {};
-		try {
-			const body = { ...values };
-			if (action.id === "build" && values.branch) {
-				body.params = { BRANCH: values.branch };
-				delete body.branch;
-			}
-			if (action.id === "publish") body.value = parseJSON(values.value);
-			if (action.id === "trigger") body.payload = parseJSON(values.payload);
-			run(action.id, body);
-		} catch {
-			toast.error("Поле JSON заполнено некорректно");
-		}
-	};
-
 	return (
 		<div className="min-w-0 space-y-10">
-			<section className="panel">
+			<section className="space-y-4">
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="min-w-0">
-						<h2 className="text-[16px] font-semibold">Подключение {meta.name}</h2>
+						<h2 className="text-[16px] font-semibold">
+							Подключение {meta.name}
+						</h2>
 						<p className="text-[13px] text-[var(--ds-text-subtle)]">
 							{meta.description}
 						</p>
@@ -142,7 +157,8 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 				)}
 				{config?.last_checked_at && (
 					<p className="mt-1 text-[12px] text-[var(--ds-text-subtlest)]">
-						Проверено {formatDate(config.last_checked_at, "d MMM, HH:mm")}
+						Проверено{" "}
+						{formatDate(config.last_checked_at, "d MMM, HH:mm")}
 					</p>
 				)}
 
@@ -150,7 +166,11 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 					onSubmit={save}
 					className="mt-4 grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2"
 				>
-					<Field label="Адрес" hint={meta.urlHint} className="sm:col-span-2">
+					<Field
+						label="Адрес"
+						hint={meta.urlHint}
+						className="sm:col-span-2"
+					>
 						<TextInput
 							value={form.base_url}
 							onChange={set("base_url")}
@@ -158,7 +178,10 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 							placeholder="https://"
 						/>
 					</Field>
-					<Field label={meta.userLabel} hint="Пусто — оставить текущее значение.">
+					<Field
+						label={meta.userLabel}
+						hint="Пусто - оставить текущее значение."
+					>
 						<TextInput
 							value={form.username}
 							onChange={set("username")}
@@ -166,7 +189,10 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 							autoComplete="off"
 						/>
 					</Field>
-					<Field label={meta.tokenLabel} hint="Хранится на сервере, не показывается.">
+					<Field
+						label={meta.tokenLabel}
+						hint="Хранится на сервере, не показывается."
+					>
 						<TextInput
 							type="password"
 							value={form.token}
@@ -203,80 +229,105 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 						Интеграция включена
 					</label>
 					{canManage && (
+						<div className="space-y-4 sm:col-span-2">
+							<Field
+								label={
+									integrationKey === "n8n"
+										? "Разрешённые пути webhook"
+										: "Разрешённые ресурсы"
+								}
+								hint="Один job, topic или webhook на строку. Пустой список запрещает ресурсные действия."
+							>
+								<TextArea
+									value={policy.resources.join("\n")}
+									onChange={(event) =>
+										setPolicy((current) => ({
+											...current,
+											resources:
+												event.target.value.split("\n"),
+										}))
+									}
+									onBlur={() =>
+										setPolicy((current) => ({
+											...current,
+											resources: current.resources
+												.map((value) => value.trim())
+												.filter(Boolean),
+										}))
+									}
+								/>
+							</Field>
+							{integrationKey === "n8n" && (
+								<Field
+									label="ID процессов n8n для просмотра"
+									hint="Один ID на строку. ID указан в адресе процесса в n8n; он отличается от пути webhook."
+								>
+									<TextArea
+										value={policy.workflows.join("\n")}
+										onChange={(event) =>
+											setPolicy((current) => ({
+												...current,
+												workflows:
+													event.target.value.split(
+														"\n",
+													),
+											}))
+										}
+										onBlur={() =>
+											setPolicy((current) => ({
+												...current,
+												workflows: current.workflows
+													.map((value) =>
+														value.trim(),
+													)
+													.filter(Boolean),
+											}))
+										}
+									/>
+								</Field>
+							)}
+						</div>
+					)}
+					{(canManage || config?.permissions?.test) && (
 						<div className="flex flex-wrap gap-2 sm:col-span-2">
-							<ActionButton type="submit" disabled={Boolean(busy)}>
-								{busy === "save" ? <Spinner /> : <Save />} Сохранить
-							</ActionButton>
+							{canManage && (
+								<ActionButton
+									type="submit"
+									disabled={Boolean(busy)}
+								>
+									{busy === "save" ? <Spinner /> : <Save />}{" "}
+									Сохранить
+								</ActionButton>
+							)}
 							<ActionButton
 								variant="outline"
-								disabled={Boolean(busy) || dirty || !config?.enabled}
+								disabled={
+									Boolean(busy) || dirty || !config?.enabled
+								}
 								onClick={() => run("test")}
 							>
-								{busy === "test" ? <Spinner /> : <PlugZap />} Проверить подключение
+								{busy === "test" ? <Spinner /> : <PlugZap />}{" "}
+								Проверить подключение
 							</ActionButton>
 						</div>
 					)}
 				</form>
 				{dirty && (
-					<p role="status" className="mt-3 text-sm text-muted-foreground">
-						Сохраните изменения перед проверкой подключения и выполнением действий.
+					<p
+						role="status"
+						className="mt-3 text-sm text-muted-foreground"
+					>
+						Сохраните изменения перед проверкой подключения.
 					</p>
 				)}
-			</section>
-
-			<section className="panel">
-				<h2 className="text-[16px] font-semibold">Действия</h2>
-				<div className="mt-3 grid gap-4 md:grid-cols-2">
-					{meta.actions.map((action) => (
-						<form
-							key={action.id}
-							onSubmit={(e) => {
-								e.preventDefault();
-								runAction(action);
-							}}
-							className="grid content-start gap-3 py-4"
-						>
-							<p className="text-[14px] font-semibold">{action.label}</p>
-							{action.fields.map((f) => {
-								const Input = f.multiline ? TextArea : TextInput;
-								return (
-									<Field key={f.id} label={f.label}>
-										<Input
-											rows={f.multiline ? 3 : undefined}
-											value={inputs[action.id]?.[f.id] || ""}
-											placeholder={f.placeholder}
-											onChange={(e) =>
-												setInputs({
-													...inputs,
-													[action.id]: {
-														...(inputs[action.id] || {}),
-														[f.id]: e.target.value,
-													},
-												})
-											}
-										/>
-									</Field>
-								);
-							})}
-							<div>
-								<ActionButton
-									variant="outline"
-									type="submit"
-									disabled={Boolean(busy) || dirty || !config?.enabled}
-								>
-									{busy === action.id ? <Spinner /> : <Play />} {action.label}
-								</ActionButton>
-							</div>
-						</form>
-					))}
-				</div>
 				{result && (
 					<div
 						role="status"
 						className={`mt-4 rounded-[6px] p-3 text-[13px] ${result.ok ? "bg-[var(--ds-bg-success)]" : "bg-[var(--ds-bg-danger)]"}`}
 					>
 						<p className="font-semibold">
-							{result.ok ? "Успешно" : "Не выполнено"}: {result.text}
+							{result.ok ? "Успешно" : "Не выполнено"}:{" "}
+							{result.text}
 						</p>
 						{result.data && (
 							<pre className="scroll-thin mt-2 max-h-40 overflow-auto whitespace-pre-wrap text-[12px]">
@@ -292,12 +343,13 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 					Входящий webhook
 				</summary>
 				<p className="mt-2 break-all text-xs text-muted-foreground">
-					X-Workspace-ID: {getWorkspaceId()}. Также нужны X-GoDevFlow-Timestamp (Unix
-					seconds), X-GoDevFlow-Event-ID (уникальный ID) и X-GoDevFlow-Signature
-					(sha256=подпись).
+					X-Workspace-ID: {getWorkspaceId()}. Также нужны
+					X-GoDevFlow-Timestamp (Unix seconds), X-GoDevFlow-Event-ID
+					(уникальный ID) и X-GoDevFlow-Signature (sha256=подпись).
 				</p>
 				<p className="mt-1 text-[13px] text-[var(--ds-text-subtle)]">
-					Укажите этот адрес в {meta.name}, чтобы события появлялись в ленте. Тело: {"{"}
+					Укажите этот адрес в {meta.name}, чтобы события появлялись в
+					ленте. Тело: {"{"}
 					"type", "status", "message", "topic", "project"{"}"}.
 				</p>
 				<div className="mt-2 flex items-center gap-2">
@@ -308,7 +360,9 @@ export default function ConnectorPanel({ integrationKey, config, canManage, onSa
 						type="button"
 						onClick={async () => {
 							try {
-								await navigator.clipboard.writeText(webhookUrl(integrationKey));
+								await navigator.clipboard.writeText(
+									webhookUrl(integrationKey),
+								);
 								toast.success("Скопировано");
 							} catch {
 								toast.error(

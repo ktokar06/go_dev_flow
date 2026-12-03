@@ -30,7 +30,9 @@ export default function EmptyState({
 			)}
 			<p className="text-[14px] font-medium">{title}</p>
 			{body && (
-				<p className="max-w-md text-[13px] leading-relaxed text-muted-foreground">{body}</p>
+				<p className="max-w-md text-[13px] leading-relaxed text-muted-foreground">
+					{body}
+				</p>
 			)}
 			{action && <div className="mt-3">{action}</div>}
 			{children}

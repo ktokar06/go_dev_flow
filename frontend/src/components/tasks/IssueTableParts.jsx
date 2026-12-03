@@ -1,6 +1,13 @@
 import * as Menu from "components/ui/popup";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Columns3 } from "components/ui/icons";
+import {
+	ArrowDown,
+	ArrowUp,
+	ArrowUpDown,
+	Check,
+	Columns3,
+} from "components/ui/icons";
 import { cn } from "lib/utils";
+import { useState } from "react";
 
 export const COLUMNS = [
 	{
@@ -25,21 +32,55 @@ export const COLUMNS = [
 	{
 		id: "priority",
 		label: "Приоритет",
-		sort: (t) => ({ critical: 0, high: 1, medium: 2, low: 3 })[t.priority] ?? 4,
+		sort: (t) =>
+			({ critical: 0, high: 1, medium: 2, low: 3 })[t.priority] ?? 4,
 		width: "130px",
 	},
 	{
 		id: "status",
 		label: "Статус",
 		sort: (t) =>
-			["backlog", "todo", "in_progress", "review", "testing", "done"].indexOf(t.status),
+			[
+				"backlog",
+				"todo",
+				"in_progress",
+				"review",
+				"testing",
+				"done",
+			].indexOf(t.status),
 		width: "160px",
 	},
-	{ id: "sprint", label: "Спринт", sort: (t) => t.sprint || "", width: "120px" },
-	{ id: "points", label: "SP", sort: (t) => t.story_points ?? -1, width: "64px", align: "right" },
-	{ id: "created", label: "Создано", sort: (t) => t.created_date || "", width: "150px" },
-	{ id: "updated", label: "Обновлено", sort: (t) => t.updated_date || "", width: "150px" },
-	{ id: "due", label: "Срок", sort: (t) => t.due_date || "9999", width: "150px" },
+	{
+		id: "sprint",
+		label: "Спринт",
+		sort: (t) => t.sprint || "",
+		width: "120px",
+	},
+	{
+		id: "points",
+		label: "SP",
+		sort: (t) => t.story_points ?? -1,
+		width: "64px",
+		align: "right",
+	},
+	{
+		id: "created",
+		label: "Создано",
+		sort: (t) => t.created_date || "",
+		width: "150px",
+	},
+	{
+		id: "updated",
+		label: "Обновлено",
+		sort: (t) => t.updated_date || "",
+		width: "150px",
+	},
+	{
+		id: "due",
+		label: "Срок",
+		sort: (t) => t.due_date || "9999",
+		width: "150px",
+	},
 ];
 
 export const DEFAULT_COLUMNS = [
@@ -55,7 +96,11 @@ export const DEFAULT_COLUMNS = [
 
 export function SortHeader({ column, sort, onSort }) {
 	const active = sort.id === column.id;
-	const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+	const Icon = !active
+		? ArrowUpDown
+		: sort.dir === "asc"
+			? ArrowUp
+			: ArrowDown;
 	return (
 		<button
 			type="button"
@@ -128,42 +173,73 @@ export function ColumnsMenu({ visible, onToggle, onReset }) {
 	);
 }
 
-export function InlineSelect({ value, options, onChange, label, renderValue, disabled }) {
+export function InlineSelect({
+	value,
+	options,
+	onChange,
+	label,
+	renderValue,
+	disabled,
+}) {
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
+	const change = async (next) => {
+		if (busy) return;
+		setBusy(true);
+		setError("");
+		try {
+			await onChange(next);
+		} catch (reason) {
+			setError(reason.message);
+		} finally {
+			setBusy(false);
+		}
+	};
 	return (
-		<Menu.Root>
-			<Menu.Trigger asChild disabled={disabled}>
-				<button
-					type="button"
-					aria-label={label}
-					className="jira-cell-trigger flex h-8 w-full min-w-0 items-center gap-2 rounded-[6px] px-1.5 text-left"
-				>
-					{renderValue(value)}
-				</button>
-			</Menu.Trigger>
-			<Menu.Portal>
-				<Menu.Content
-					align="start"
-					sideOffset={4}
-					className="z-50 max-h-[320px] w-56 overflow-y-auto p-1.5 text-foreground outline-none"
-				>
-					<Menu.RadioGroup value={value ?? ""} onValueChange={onChange}>
-						{options.map((option) => (
-							<Menu.RadioItem
-								key={option.value}
-								value={option.value}
-								className="gdf-menu-item"
-							>
-								<span className="min-w-0 flex-1 truncate">
-									{option.node || option.label}
-								</span>
-								<Menu.ItemIndicator>
-									<Check className="h-3.5 w-3.5" />
-								</Menu.ItemIndicator>
-							</Menu.RadioItem>
-						))}
-					</Menu.RadioGroup>
-				</Menu.Content>
-			</Menu.Portal>
-		</Menu.Root>
+		<div>
+			<Menu.Root>
+				<Menu.Trigger asChild disabled={disabled || busy}>
+					<button
+						type="button"
+						aria-label={label}
+						className="jira-cell-trigger flex h-8 w-full min-w-0 items-center gap-2 rounded-[6px] px-1.5 text-left"
+					>
+						{renderValue(value)}
+					</button>
+				</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Content
+						align="start"
+						sideOffset={4}
+						className="z-50 max-h-[320px] w-56 overflow-y-auto p-1.5 text-foreground outline-none"
+					>
+						<Menu.RadioGroup
+							value={value ?? ""}
+							onValueChange={change}
+						>
+							{options.map((option) => (
+								<Menu.RadioItem
+									key={option.value}
+									value={option.value}
+									className="gdf-menu-item"
+								>
+									<span className="min-w-0 flex-1 truncate">
+										{option.node || option.label}
+									</span>
+									<Menu.ItemIndicator>
+										<Check className="h-3.5 w-3.5" />
+									</Menu.ItemIndicator>
+								</Menu.RadioItem>
+							))}
+						</Menu.RadioGroup>
+					</Menu.Content>
+				</Menu.Portal>
+			</Menu.Root>
+			{error && (
+				<p role="alert" className="text-xs text-destructive">
+					{error}
+				</p>
+			)}
+		</div>
 	);
 }

@@ -1,8 +1,9 @@
 import { Route as root } from "routes/__root";
 import { DefaultCatchBoundary, NotFound } from "components/StatusError";
 
-const pages = require.context("./routes", true, /\.jsx$/);
-const modules = pages.keys().map(pages);
+const modules = Object.values(
+	import.meta.glob("./routes/**/*.jsx", { eager: true }),
+);
 
 export function getRouter() {
 	const routes = [

@@ -11,9 +11,10 @@ import { useOverviewData } from "components/overview/useOverviewData";
 import Section from "components/common/Section";
 import { IssueTypeIcon } from "components/workitem/IssueBits";
 import { DataBoundary, ErrorState, Skeleton } from "components/common/States";
+import { useCollection } from "hooks/useCollection";
 
 export const Route = createFileRoute("/_authed/dashboard")({
-	head: () => ({ meta: [{ title: "Обзор — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Обзор - GoDevFlow" }] }),
 	component: OverviewPage,
 });
 
@@ -21,9 +22,12 @@ function OverviewPage() {
 	const today = useToday();
 	const [metric, setMetric] = useState(null);
 	const data = useOverviewData();
+	const projects = useCollection("Project", { sort: "-created_date" });
 	const { collections: c, release } = data;
 	const retryKpis = () =>
-		[c.releases, c.tasks, c.defects, c.members].forEach((item) => item.error && item.retry());
+		[c.releases, c.tasks, c.defects, c.members].forEach(
+			(item) => item.error && item.retry(),
+		);
 	return (
 		<div className="overview-minimal space-y-10">
 			<header className="flex flex-wrap items-center gap-4">
@@ -34,6 +38,44 @@ function OverviewPage() {
 					</p>
 				</div>
 			</header>
+			<section
+				className="space-y-3"
+				aria-label="Проекты рабочего пространства"
+			>
+				<div className="flex items-center justify-between gap-3">
+					<h2>Проекты</h2>
+					<Link to="/projects" className="overview-link text-sm">
+						Все проекты
+					</Link>
+				</div>
+				<DataBoundary
+					loading={projects.loading}
+					error={projects.error}
+					onRetry={projects.retry}
+				>
+					<ul className="divide-y">
+						{projects.items.slice(0, 5).map((project) => (
+							<li key={project.id} className="py-3">
+								<Link
+									to="/projects/$projectId"
+									params={{ projectId: project.id }}
+									className="block font-medium"
+								>
+									{project.name}
+								</Link>
+								<span className="text-sm text-muted-foreground">
+									{project.key} · {project.methodology}
+								</span>
+							</li>
+						))}
+					</ul>
+					{!projects.items.length && (
+						<p className="text-sm text-muted-foreground">
+							В этом рабочем пространстве пока нет проектов.
+						</p>
+					)}
+				</DataBoundary>
+			</section>
 			<section aria-label="Ключевые показатели">
 				{data.kpiError && !data.kpiLoading ? (
 					<ErrorState
@@ -51,7 +93,11 @@ function OverviewPage() {
 									</div>
 								))
 							: data.kpis.map(({ id, ...kpi }) => (
-									<KpiCard key={id} {...kpi} onClick={() => setMetric(id)} />
+									<KpiCard
+										key={id}
+										{...kpi}
+										onClick={() => setMetric(id)}
+									/>
 								))}
 					</div>
 				)}
@@ -82,13 +128,16 @@ function OverviewPage() {
 											className="flex min-w-0 flex-1 items-center gap-2 [overflow-wrap:anywhere]"
 										>
 											<IssueTypeIcon type={task.type} />
-											<span className="min-w-0">{task.title}</span>
+											<span className="min-w-0">
+												{task.title}
+											</span>
 										</span>
 										<span
 											title={task.assignee_name}
 											className="min-w-0 text-sm text-muted-foreground [overflow-wrap:anywhere] sm:max-w-[40%]"
 										>
-											{task.assignee_name || "Не назначена"}
+											{task.assignee_name ||
+												"Не назначена"}
 										</span>
 									</Link>
 								</li>
@@ -96,12 +145,17 @@ function OverviewPage() {
 						</ul>
 					) : (
 						<div className="app-empty-work py-5">
-							<p className="text-sm font-medium">Нет задач в работе</p>
-							<p className="mt-1 max-w-prose text-sm text-muted-foreground">
-								Откройте список, чтобы выбрать следующую задачу и посмотреть её
-								подробности.
+							<p className="text-sm font-medium">
+								Нет задач в работе
 							</p>
-							<Link to="/tasks/list" className="ds-btn ds-btn-default mt-4">
+							<p className="mt-1 max-w-prose text-sm text-muted-foreground">
+								Откройте список, чтобы выбрать следующую задачу
+								и посмотреть её подробности.
+							</p>
+							<Link
+								to="/tasks/list"
+								className="ds-btn ds-btn-default mt-4"
+							>
 								Открыть задачи
 							</Link>
 						</div>
@@ -115,7 +169,10 @@ function OverviewPage() {
 						<Section
 							title="Команда"
 							action={
-								<Link to="/team" className="overview-link text-sm">
+								<Link
+									to="/team"
+									className="overview-link text-sm"
+								>
 									Все участники
 								</Link>
 							}

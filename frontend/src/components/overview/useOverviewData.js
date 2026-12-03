@@ -2,7 +2,7 @@ import { releaseChecks } from "lib/release-checks";
 import { Bug, Gauge, ListChecks, Rocket } from "components/ui/icons";
 import { useCollection } from "hooks/useCollection";
 import { useAuth } from "lib/AuthContext";
-import { ROLE_STREAM } from "hooks/useRoleStream";
+import { availableStreams } from "lib/roles";
 import { relativeTime, formatDate, formatNumber } from "lib/format";
 
 const CLOSED = ["resolved", "closed"];
@@ -27,27 +27,40 @@ export function useOverviewData() {
 			.filter((member) => seesAll || member.team === me.team)
 			.map((member) => member.name),
 	);
-	const stream = ROLE_STREAM[user?.role] || null;
+	const streams = availableStreams(user);
 	const scoped = (list, field = "assignee_name") =>
 		seesAll
 			? list
 			: list.filter(
-					(item) => teamNames.has(item[field]) || (stream && item.stream === stream),
+					(item) =>
+						teamNames.has(item[field]) ||
+						streams.includes(item.stream),
 				);
 
-	const release = releases.items.find((item) => ACTIVE_RELEASE.includes(item.status));
+	const release = releases.items.find((item) =>
+		ACTIVE_RELEASE.includes(item.status),
+	);
 	const checks = releaseChecks(release);
 	const failedChecks = checks.filter((check) => check.status === "failed");
-	const openDefects = scoped(defects.items).filter((defect) => !CLOSED.includes(defect.status));
-	const blockers = openDefects.filter((defect) => defect.severity === "blocker").length;
+	const openDefects = scoped(defects.items).filter(
+		(defect) => !CLOSED.includes(defect.status),
+	);
+	const blockers = openDefects.filter(
+		(defect) => defect.severity === "blocker",
+	).length;
 	const myTasks = scoped(tasks.items);
-	const inFlightTasks = myTasks.filter((task) => IN_FLIGHT.includes(task.status));
+	const inFlightTasks = myTasks.filter((task) =>
+		IN_FLIGHT.includes(task.status),
+	);
 	const team = seesAll
 		? members.items
 		: members.items.filter((member) => member.team === me.team);
 	const avgLoad = team.length
 		? Math.round(
-				team.reduce((sum, member) => sum + (Number(member.load) || 0), 0) / team.length,
+				team.reduce(
+					(sum, member) => sum + (Number(member.load) || 0),
+					0,
+				) / team.length,
 			)
 		: 0;
 	const overloaded = team.filter((member) => (member.load || 0) > 100).length;
@@ -57,13 +70,18 @@ export function useOverviewData() {
 		label: check.label,
 		detail: check.detail,
 		state:
-			check.status === "passed" ? "done" : check.status === "failed" ? "blocked" : "pending",
+			check.status === "passed"
+				? "done"
+				: check.status === "failed"
+					? "blocked"
+					: "pending",
 	}));
 	if (release)
 		pipeline.push({
 			key: "prod",
 			label: "Production",
-			detail: release.status === "deployed" ? "Выкачен" : "Ожидает выката",
+			detail:
+				release.status === "deployed" ? "Выкачен" : "Ожидает выката",
 			state: release.status === "deployed" ? "done" : "pending",
 		});
 
@@ -76,7 +94,10 @@ export function useOverviewData() {
 	const feed = events.items
 		.filter(
 			(event) =>
-				seesAll || !stream || !event.payload?.stream || event.payload.stream === stream,
+				seesAll ||
+				!streams.length ||
+				!event.payload?.stream ||
+				streams.includes(event.payload.stream),
 		)
 		.slice(0, 5)
 		.map((event) => ({
@@ -92,7 +113,7 @@ export function useOverviewData() {
 			id: "readiness",
 			icon: Rocket,
 			label: "Готовность релиза",
-			value: release ? `${formatNumber(release.readiness)}%` : "—",
+			value: release ? `${formatNumber(release.readiness)}%` : "-",
 			hint: release
 				? `${release.version} · цель ${release.target_date ? formatDate(release.target_date, "d MMMM") : "не задана"}`
 				: "Активных релизов нет",
@@ -116,7 +137,9 @@ export function useOverviewData() {
 			icon: Bug,
 			label: "Открытые дефекты",
 			value: formatNumber(openDefects.length),
-			hint: blockers ? `Блокирующих: ${formatNumber(blockers)}` : "Блокеров нет",
+			hint: blockers
+				? `Блокирующих: ${formatNumber(blockers)}`
+				: "Блокеров нет",
 			trend: "",
 			tone: blockers ? "risk" : "ok",
 		},
@@ -124,7 +147,7 @@ export function useOverviewData() {
 			id: "load",
 			icon: Gauge,
 			label: "Загрузка команды",
-			value: team.length ? `${formatNumber(avgLoad)}%` : "—",
+			value: team.length ? `${formatNumber(avgLoad)}%` : "-",
 			hint: overloaded
 				? `Перегружено: ${formatNumber(overloaded)}`
 				: team.length
@@ -148,7 +171,12 @@ export function useOverviewData() {
 		releaseSteps,
 		feed,
 		kpis,
-		kpiLoading: releases.loading || tasks.loading || defects.loading || members.loading,
-		kpiError: releases.error || tasks.error || defects.error || members.error,
+		kpiLoading:
+			releases.loading ||
+			tasks.loading ||
+			defects.loading ||
+			members.loading,
+		kpiError:
+			releases.error || tasks.error || defects.error || members.error,
 	};
 }

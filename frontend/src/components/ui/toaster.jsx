@@ -7,7 +7,10 @@ function Toast({ message }) {
 	const resume = useCallback(() => {
 		pause();
 		if (message.kind !== "error" && !message.action)
-			timer.current = window.setTimeout(() => dismissToast(message.id), 7000);
+			timer.current = window.setTimeout(
+				() => dismissToast(message.id),
+				7000,
+			);
 	}, [message.kind, message.action, message.id, pause]);
 	useEffect(() => {
 		resume();
@@ -25,7 +28,9 @@ function Toast({ message }) {
 			<div role={message.kind === "error" ? "alert" : "status"}>
 				<p>{message.text}</p>
 				{message.description && (
-					<p className="app-toast-description">{message.description}</p>
+					<p className="app-toast-description">
+						{message.description}
+					</p>
 				)}
 			</div>
 			{message.action && (

@@ -1,4 +1,8 @@
-import { Link, defineRoute as createFileRoute, useNavigate } from "lib/navigation";
+import {
+	Link,
+	defineRoute as createFileRoute,
+	useNavigate,
+} from "lib/navigation";
 import { Cpu, Plus } from "components/ui/icons";
 import ActionButton from "components/common/ActionButton";
 import EmptyState from "components/common/EmptyState";
@@ -10,7 +14,7 @@ import { RUN_STATUS } from "lib/labels";
 import { formatDate } from "lib/format";
 
 export const Route = createFileRoute("/_authed/tasks/environment")({
-	head: () => ({ meta: [{ title: "Среда разработки — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Среда разработки - GoDevFlow" }] }),
 	component: EnvironmentPage,
 });
 
@@ -23,8 +27,16 @@ const ENVIRONMENTS = [
 
 function EnvironmentPage() {
 	const goCreate = useNavigate();
-	const { projects, members, visible, loading, projectId, setProjectId, assignee, setAssignee } =
-		useTaskScope();
+	const {
+		projects,
+		members,
+		visible,
+		loading,
+		projectId,
+		setProjectId,
+		assignee,
+		setAssignee,
+	} = useTaskScope();
 	const { items: runs } = useCollection("TestRun", { sort: "-started_at" });
 
 	return (
@@ -38,7 +50,9 @@ function EnvironmentPage() {
 					assignee={assignee}
 					onAssignee={setAssignee}
 				>
-					<span className="chip-idle">Задач в контуре: {visible.length}</span>
+					<span className="chip-idle">
+						Задач в контуре: {visible.length}
+					</span>
 				</ScopeFilters>
 				<ActionButton onClick={() => goCreate({ to: "/tasks/new" })}>
 					<Plus className="h-3.5 w-3.5" />
@@ -49,16 +63,24 @@ function EnvironmentPage() {
 			{loading ? (
 				<div className="grid gap-3 sm:grid-cols-2">
 					{ENVIRONMENTS.map((env) => (
-						<div key={env.key} className="h-44 animate-pulse rounded-2xl bg-muted/60" />
+						<div
+							key={env.key}
+							className="h-44 animate-pulse rounded-2xl bg-muted/60"
+						/>
 					))}
 				</div>
 			) : (
 				<div className="grid gap-3 sm:grid-cols-2">
 					{ENVIRONMENTS.map((env) => {
-						const envRuns = runs.filter((run) => run.environment === env.key);
+						const envRuns = runs.filter(
+							(run) => run.environment === env.key,
+						);
 						const lastRun = envRuns[0];
 						const percent = lastRun?.total
-							? Math.round(((lastRun.passed || 0) / lastRun.total) * 100)
+							? Math.round(
+									((lastRun.passed || 0) / lastRun.total) *
+										100,
+								)
 							: 0;
 
 						return (
@@ -77,9 +99,14 @@ function EnvironmentPage() {
 										</p>
 									</div>
 									{lastRun ? (
-										<StatusChip map={RUN_STATUS} value={lastRun.status} />
+										<StatusChip
+											map={RUN_STATUS}
+											value={lastRun.status}
+										/>
 									) : (
-										<span className="chip-idle">нет сборок</span>
+										<span className="chip-idle">
+											нет сборок
+										</span>
 									)}
 								</div>
 
@@ -90,8 +117,12 @@ function EnvironmentPage() {
 												{lastRun.name}
 											</p>
 											<p className="num text-[10px] text-muted-foreground">
-												{lastRun.build || "без сборки"} ·{" "}
-												{formatDate(lastRun.started_at, "d MMM, HH:mm")}
+												{lastRun.build || "без сборки"}{" "}
+												·{" "}
+												{formatDate(
+													lastRun.started_at,
+													"d MMM, HH:mm",
+												)}
 											</p>
 											<div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
 												<div
@@ -100,17 +131,21 @@ function EnvironmentPage() {
 															? "h-full rounded-full status-danger"
 															: "h-full rounded-full status-success"
 													}
-													style={{ width: `${percent}%` }}
+													style={{
+														width: `${percent}%`,
+													}}
 												/>
 											</div>
 											<p className="num mt-1 text-[10px] text-muted-foreground">
-												{lastRun.passed || 0}/{lastRun.total || 0} проверок
-												· прогонов: {envRuns.length}
+												{lastRun.passed || 0}/
+												{lastRun.total || 0} проверок ·
+												прогонов: {envRuns.length}
 											</p>
 										</>
 									) : (
 										<p className="text-[11px] text-muted-foreground">
-											Прогонов на этом окружении ещё не было.
+											Прогонов на этом окружении ещё не
+											было.
 										</p>
 									)}
 								</div>

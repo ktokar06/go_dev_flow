@@ -30,7 +30,8 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 			.split(",")
 			.map((item) => item.trim())
 			.filter(Boolean);
-		if (next.join(",") !== (record.labels || []).join(",")) onPatch({ labels: next });
+		if (next.join(",") !== (record.labels || []).join(","))
+			onPatch({ labels: next });
 	};
 
 	const saveTeam = () => {
@@ -44,7 +45,9 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 				<Row label="Исполнитель">
 					<select
 						value={record.assignee_name || ""}
-						onChange={(event) => onPatch({ assignee_name: event.target.value })}
+						onChange={(event) =>
+							onPatch({ assignee_name: event.target.value })
+						}
 						aria-label="Исполнитель"
 						className={inputClass}
 					>
@@ -55,8 +58,12 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 							</option>
 						))}
 						{record.assignee_name &&
-							!members.some((m) => m.name === record.assignee_name) && (
-								<option value={record.assignee_name}>{record.assignee_name}</option>
+							!members.some(
+								(m) => m.name === record.assignee_name,
+							) && (
+								<option value={record.assignee_name}>
+									{record.assignee_name}
+								</option>
 							)}
 					</select>
 					{record.assignee_name && (
@@ -70,7 +77,9 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 				</Row>
 
 				<Row label="Автор">
-					<span className="text-[11.5px] font-medium">{record.author_name || "—"}</span>
+					<span className="text-[11.5px] font-medium">
+						{record.author_name || "-"}
+					</span>
 				</Row>
 
 				<Row label="Метки">
@@ -79,7 +88,8 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 						onChange={(event) => setLabels(event.target.value)}
 						onBlur={saveLabels}
 						onKeyDown={(event) =>
-							event.key === "Enter" && (event.preventDefault(), saveLabels())
+							event.key === "Enter" &&
+							(event.preventDefault(), saveLabels())
 						}
 						placeholder="не заданы"
 						className={inputClass}
@@ -92,7 +102,8 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 						onChange={(event) => setTeam(event.target.value)}
 						onBlur={saveTeam}
 						onKeyDown={(event) =>
-							event.key === "Enter" && (event.preventDefault(), saveTeam())
+							event.key === "Enter" &&
+							(event.preventDefault(), saveTeam())
 						}
 						placeholder="не задана"
 						className={inputClass}
@@ -103,7 +114,9 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 					<input
 						type="date"
 						value={record.start_date || ""}
-						onChange={(event) => onPatch({ start_date: event.target.value })}
+						onChange={(event) =>
+							onPatch({ start_date: event.target.value })
+						}
 						aria-label="Начало"
 						className={inputClass}
 					/>
@@ -113,7 +126,9 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 					<input
 						type="date"
 						value={record.due_date || ""}
-						onChange={(event) => onPatch({ due_date: event.target.value })}
+						onChange={(event) =>
+							onPatch({ due_date: event.target.value })
+						}
 						aria-label="Срок исполнения"
 						className={inputClass}
 					/>
@@ -123,7 +138,9 @@ export default function MetaPanel({ record, members = [], onPatch }) {
 					<input
 						type="date"
 						value={(record.closed_at || "").slice(0, 10)}
-						onChange={(event) => onPatch({ closed_at: event.target.value })}
+						onChange={(event) =>
+							onPatch({ closed_at: event.target.value })
+						}
 						aria-label="Окончание"
 						className={inputClass}
 					/>

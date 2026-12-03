@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import * as Popover from "components/ui/popup";
 import { Bell } from "components/ui/icons";
-import { isNotificationEnabled, loadNotificationPrefs } from "lib/notificationPrefs";
+import {
+	isNotificationEnabled,
+	loadNotificationPrefs,
+} from "lib/notificationPrefs";
 import { relativeTime } from "lib/format";
 import { useNotificationSound } from "hooks/useNotificationSound";
 import { ErrorState, LoadingState } from "components/common/States";
 
-const BADGES = { blocker: "Блокер", release: "Релиз", task: "Задача", defect: "Дефект" };
+const BADGES = {
+	blocker: "Блокер",
+	release: "Релиз",
+	task: "Задача",
+	defect: "Дефект",
+};
 
 export default function NotificationsPopover({
 	items: all,
@@ -24,9 +32,12 @@ export default function NotificationsPopover({
 	useEffect(() => {
 		const update = () => setPrefs(loadNotificationPrefs());
 		window.addEventListener("godevflow-notification-prefs", update);
-		return () => window.removeEventListener("godevflow-notification-prefs", update);
+		return () =>
+			window.removeEventListener("godevflow-notification-prefs", update);
 	}, []);
-	const enabled = all.filter((item) => isNotificationEnabled(prefs, item.type));
+	const enabled = all.filter((item) =>
+		isNotificationEnabled(prefs, item.type),
+	);
 	const items = enabled;
 	const unread = enabled.filter((item) => !item.read).length;
 	return (
@@ -34,7 +45,11 @@ export default function NotificationsPopover({
 			<Popover.Trigger asChild>
 				<button
 					type="button"
-					aria-label={unread ? `Уведомления, непрочитанных: ${unread}` : "Уведомления"}
+					aria-label={
+						unread
+							? `Уведомления, непрочитанных: ${unread}`
+							: "Уведомления"
+					}
 					className="gdf-icon-btn relative"
 				>
 					<Bell className="h-4 w-4" />
@@ -68,7 +83,9 @@ export default function NotificationsPopover({
 								onClick={onMarkAll}
 								className="ds-btn ds-btn-subtle min-h-7 px-2 text-[13px]"
 							>
-								{busy ? "Сохраняем…" : "Отметить все прочитанными"}
+								{busy
+									? "Сохраняем…"
+									: "Отметить все прочитанными"}
 							</button>
 						)}
 					</div>
@@ -87,17 +104,21 @@ export default function NotificationsPopover({
 							</div>
 						) : items.length === 0 ? (
 							<p className="px-2 py-8 text-center text-[13px] text-muted-foreground">
-								Новых событий нет. Мы сообщим, когда что-то изменится.
+								Новых событий нет. Мы сообщим, когда что-то
+								изменится.
 							</p>
 						) : (
 							<ul className="divide-y">
 								{items.slice(0, visible).map((item) => (
-									<li key={item.id} className="flex flex-wrap items-start gap-1">
+									<li
+										key={item.id}
+										className="flex flex-wrap items-start gap-1"
+									>
 										<Popover.Close asChild>
 											<button
 												type="button"
 												onClick={() => onOpen(item)}
-												className="min-w-0 basis-full rounded-md px-2 py-2.5 text-left [overflow-wrap:anywhere] hover:bg-muted"
+												className="min-w-0 basis-full rounded-md px-2 py-2.5 text-left [overflow-wrap:anywhere]"
 											>
 												<span className="flex items-center gap-2">
 													{!item.read && (
@@ -107,11 +128,13 @@ export default function NotificationsPopover({
 														/>
 													)}
 													<span className="text-[12px] font-semibold text-muted-foreground">
-														{BADGES[item.type] || "Событие"}
+														{BADGES[item.type] ||
+															"Событие"}
 													</span>
 													<span className="num ml-auto text-[11px] text-muted-foreground">
 														{relativeTime(
-															item.created_at || item.created_date,
+															item.created_at ||
+																item.created_date,
 														)}
 													</span>
 												</span>
@@ -131,9 +154,11 @@ export default function NotificationsPopover({
 											<button
 												type="button"
 												disabled={busy}
-												onClick={() => onMarkRead(item.id)}
+												onClick={() =>
+													onMarkRead(item.id)
+												}
 												aria-label={`Отметить прочитанным: ${item.title}`}
-												className="mb-2 ml-auto shrink-0 rounded px-2 py-1 text-[12px] text-muted-foreground hover:bg-muted hover:text-foreground"
+												className="mb-2 ml-auto shrink-0 rounded px-2 py-1 text-[12px] text-muted-foreground hover:text-foreground"
 											>
 												Прочитано
 											</button>
@@ -146,7 +171,9 @@ export default function NotificationsPopover({
 							<button
 								type="button"
 								className="ds-btn ds-btn-default my-2 w-full"
-								onClick={() => setVisible((count) => count + 20)}
+								onClick={() =>
+									setVisible((count) => count + 20)
+								}
 							>
 								Показать ещё ({items.length - visible})
 							</button>

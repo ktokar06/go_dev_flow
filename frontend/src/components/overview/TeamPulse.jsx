@@ -12,7 +12,11 @@ const STATES = {
 
 export default function TeamPulse({ team }) {
 	if (!team.length)
-		return <p className="py-2 text-[13px] text-muted-foreground">В команде пока никого нет.</p>;
+		return (
+			<p className="py-2 text-[13px] text-muted-foreground">
+				В команде пока никого нет.
+			</p>
+		);
 	return (
 		<div className="divide-y divide-border/60">
 			{team.map((member) => {
@@ -76,7 +80,12 @@ export default function TeamPulse({ team }) {
 						>
 							{formatNumber(member.load)}%
 						</span>
-						<span className={cn(state.chip, "hidden shrink-0 md:inline-flex")}>
+						<span
+							className={cn(
+								state.chip,
+								"hidden shrink-0 md:inline-flex",
+							)}
+						>
 							{state.label}
 						</span>
 					</Link>

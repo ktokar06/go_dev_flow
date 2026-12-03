@@ -41,7 +41,8 @@ export function ForgotPasswordPage() {
 		>
 			{sent ? (
 				<p className="text-center text-sm text-foreground">
-					Если такой адрес зарегистрирован, письмо со ссылкой уже отправлено.
+					Если такой адрес зарегистрирован, письмо со ссылкой уже
+					отправлено.
 				</p>
 			) : (
 				<form onSubmit={onSubmit} className="space-y-4">

@@ -56,6 +56,12 @@ func (a *API) releaseAction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	releaseID, action := parts[0], parts[1]
+
+	if action == "deploy" || action == "rollback" || action == "quality-gate" || action == "deployment-status" {
+		writeError(w, http.StatusServiceUnavailable, releaseDeliveryUnavailable)
+		return
+	}
+
 	release, err := a.postgres.Get(r.Context(), "releases", releaseID)
 
 	if err != nil {
@@ -95,6 +101,10 @@ func (a *API) releaseAction(w http.ResponseWriter, r *http.Request) {
 
 	switch action {
 	case "approve":
+		if strings.TrimSpace(releaseText(release, "version")) == "" || strings.TrimSpace(releaseText(release, "environment")) == "" {
+			writeError(w, statusValidationError, "Перед согласованием укажите версию и окружение релиза")
+			return
+		}
 		var input struct {
 			Status string `json:"status"`
 			Note   string `json:"note"`

@@ -1,22 +1,20 @@
-FROM golang:1.27-alpine
-
+FROM docker.io/library/golang:1.27-alpine AS build
 WORKDIR /app
-
+COPY go.mod go.sum ./
+RUN go mod download
 COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -o /out/ ./cmd/...
 
-RUN apk add --no-cache ca-certificates openssh-client tzdata \
-    && adduser -D -u 10001 app \
-    && go build -o /usr/local/bin/ ./cmd/... \
-    && mkdir -p /app/config /app/logs /data/uploads /home/app/.ssh \
-    && chown -R app:app /app/logs /data /home/app \
-    && chmod 700 /home/app/.ssh
-
-ENV CONFIG_FILE=/app/config/config.properties \
-    UPLOAD_DIR=/data/uploads \
-    HOST=0.0.0.0 \
-    SSH_KEY_FILE=/home/app/.ssh/id_ed25519 \
-    SSH_KNOWN_HOSTS_FILE=/home/app/.ssh/known_hosts
-
+FROM docker.io/library/alpine:3.23
+RUN apk add --no-cache ca-certificates tzdata \
+	&& adduser -D -u 10001 app \
+	&& mkdir -p /app/logs /data/uploads \
+	&& chown -R app:app /app /data
+WORKDIR /app
+COPY --from=build /out/ /usr/local/bin/
+ENV CONFIG_FILE=/dev/null \
+	UPLOAD_DIR=/data/uploads \
+	HOST=0.0.0.0
 USER app
-
+EXPOSE 8080
 CMD ["server"]

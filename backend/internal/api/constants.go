@@ -2,7 +2,7 @@ package api
 
 import "time"
 
-const tokenLifetime = 24 * time.Hour
+const tokenLifetime = time.Hour
 
 const (
 	statusBadRequest           = 400

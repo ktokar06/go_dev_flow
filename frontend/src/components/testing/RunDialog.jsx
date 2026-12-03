@@ -16,7 +16,12 @@ const EMPTY = {
 	duration: "",
 };
 
-export default function RunDialog({ open, onOpenChange, projects = [], onCreated }) {
+export default function RunDialog({
+	open,
+	onOpenChange,
+	projects = [],
+	onCreated,
+}) {
 	const [form, setForm] = useState(EMPTY);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -27,7 +32,8 @@ export default function RunDialog({ open, onOpenChange, projects = [], onCreated
 		}
 	}, [open, projects, form.project_id]);
 
-	const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+	const set = (key) => (event) =>
+		setForm({ ...form, [key]: event.target.value });
 
 	const submit = async (event) => {
 		event.preventDefault();
@@ -111,13 +117,28 @@ export default function RunDialog({ open, onOpenChange, projects = [], onCreated
 					/>
 				</Field>
 				<Field label="Всего кейсов">
-					<TextInput type="number" min="0" value={form.total} onChange={set("total")} />
+					<TextInput
+						type="number"
+						min="0"
+						value={form.total}
+						onChange={set("total")}
+					/>
 				</Field>
 				<Field label="Пройдено">
-					<TextInput type="number" min="0" value={form.passed} onChange={set("passed")} />
+					<TextInput
+						type="number"
+						min="0"
+						value={form.passed}
+						onChange={set("passed")}
+					/>
 				</Field>
 				<Field label="Провалено">
-					<TextInput type="number" min="0" value={form.failed} onChange={set("failed")} />
+					<TextInput
+						type="number"
+						min="0"
+						value={form.failed}
+						onChange={set("failed")}
+					/>
 				</Field>
 				<Field label="Длительность">
 					<TextInput
@@ -127,7 +148,10 @@ export default function RunDialog({ open, onOpenChange, projects = [], onCreated
 					/>
 				</Field>
 				{error && (
-					<p role="alert" className="text-sm text-destructive sm:col-span-2">
+					<p
+						role="alert"
+						className="text-sm text-destructive sm:col-span-2"
+					>
 						{error}
 					</p>
 				)}
@@ -139,7 +163,10 @@ export default function RunDialog({ open, onOpenChange, projects = [], onCreated
 					>
 						Отмена
 					</ActionButton>
-					<ActionButton type="submit" disabled={busy || !form.name.trim()}>
+					<ActionButton
+						type="submit"
+						disabled={busy || !form.name.trim()}
+					>
 						{busy ? "Сохраняем…" : "Сохранить прогон"}
 					</ActionButton>
 				</div>

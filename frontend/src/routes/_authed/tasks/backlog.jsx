@@ -1,20 +1,30 @@
 import { useMemo, useState } from "react";
-import { defineRoute as createFileRoute, Link, useNavigate } from "lib/navigation";
+import {
+	defineRoute as createFileRoute,
+	Link,
+	useNavigate,
+} from "lib/navigation";
 import { ChevronDown, ChevronRight, Plus, Search } from "components/ui/icons";
-import { Avatar, IssueTypeIcon, PriorityIcon, StatusLozenge } from "components/workitem/IssueBits";
+import {
+	Avatar,
+	IssueTypeIcon,
+	PriorityIcon,
+	StatusLozenge,
+} from "components/workitem/IssueBits";
 import { useCollection } from "hooks/useCollection";
 import { useTaskScope } from "hooks/useTaskScope";
 import { createRecord, updateRecord } from "lib/records";
-import FeaturePlaceholder from "components/common/FeaturePlaceholder";
 
 export const Route = createFileRoute("/_authed/tasks/backlog")({
-	head: () => ({ meta: [{ title: "Бэклог — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Бэклог - GoDevFlow" }] }),
 	component: BacklogPage,
 });
 
 function BacklogPage() {
 	const goCreate = useNavigate();
 	const [query, setQuery] = useState("");
+	const [error, setError] = useState("");
+	const [busy, setBusy] = useState(false);
 	const { visible, reload, setItems } = useTaskScope();
 	const { items: sprints, reload: reloadSprints } = useCollection("Sprint", {
 		sort: "-created_date",
@@ -34,19 +44,31 @@ function BacklogPage() {
 				...sprints
 					.filter((sprint) => sprint.status !== "closed")
 					.map((sprint) => sprint.name),
-				...filtered.map((task) => task.sprint).filter((name) => name && name !== "Backlog"),
+				...filtered
+					.map((task) => task.sprint)
+					.filter((name) => name && name !== "Backlog"),
 			]),
 		],
 		[sprints, filtered],
 	);
 	const backlog = filtered.filter(
-		(task) => !task.sprint || task.sprint === "Backlog" || !sprintNames.includes(task.sprint),
+		(task) =>
+			!task.sprint ||
+			task.sprint === "Backlog" ||
+			!sprintNames.includes(task.sprint),
 	);
 
 	const moveTo = async (task, sprint) => {
-		setItems((list) => list.map((item) => (item.id === task.id ? { ...item, sprint } : item)));
-		await updateRecord("Task", task.id, { sprint });
-		await reload();
+		setBusy(true);
+		setError("");
+		try {
+			await updateRecord("Task", task.id, { sprint_id: sprint || null });
+			await reload();
+		} catch (reason) {
+			setError(reason.message);
+		} finally {
+			setBusy(false);
+		}
 	};
 	const createSprint = async () => {
 		await createRecord("Sprint", {
@@ -61,7 +83,43 @@ function BacklogPage() {
 
 	return (
 		<div className="space-y-6">
-			<FeaturePlaceholder title="Перенос задач в спринты" description="Изменение задач временно недоступно до исправления ошибок сохранения." />
+			{error && (
+				<p role="alert" className="text-destructive">
+					{error}
+				</p>
+			)}
+			<section className="panel space-y-3">
+				<h2 className="font-semibold">Назначение спринта</h2>
+				{filtered.map((task) => (
+					<label
+						key={task.id}
+						className="flex flex-wrap items-center justify-between gap-2 text-sm"
+					>
+						<span>{task.title}</span>
+						<select
+							className="rounded border p-2"
+							disabled={busy}
+							value={task.sprint_id || ""}
+							onChange={(event) =>
+								void moveTo(task, event.target.value)
+							}
+						>
+							<option value="">Без спринта</option>
+							{sprints
+								.filter(
+									(sprint) =>
+										sprint.project_id === task.project_id &&
+										sprint.status !== "closed",
+								)
+								.map((sprint) => (
+									<option key={sprint.id} value={sprint.id}>
+										{sprint.name}
+									</option>
+								))}
+						</select>
+					</label>
+				))}
+			</section>
 			<div className="flex flex-wrap items-center gap-3">
 				<label className="search-field flex h-9 w-56 items-center gap-2 px-3">
 					<Search className="h-3.5 w-3.5 text-muted-foreground" />
@@ -87,7 +145,11 @@ function BacklogPage() {
 					<IssueSection
 						key={name}
 						title={name}
-						meta={sprint ? `${sprint.start_date || ""} – ${sprint.end_date || ""}` : ""}
+						meta={
+							sprint
+								? `${sprint.start_date || ""} – ${sprint.end_date || ""}`
+								: ""
+						}
 						goal={sprint?.goal}
 						items={items}
 						actionLabel={null}
@@ -97,9 +159,13 @@ function BacklogPage() {
 								<button
 									type="button"
 									onClick={async () => {
-										await updateRecord("Sprint", sprint.id, {
-											status: "active",
-										});
+										await updateRecord(
+											"Sprint",
+											sprint.id,
+											{
+												status: "active",
+											},
+										);
 										await reloadSprints();
 									}}
 									className="text-[13px] font-semibold"
@@ -107,7 +173,9 @@ function BacklogPage() {
 									Начать спринт
 								</button>
 							) : (
-								<span className="text-[12px] text-muted-foreground">Активный</span>
+								<span className="text-[12px] text-muted-foreground">
+									Активный
+								</span>
 							)
 						}
 					/>
@@ -117,7 +185,9 @@ function BacklogPage() {
 				title="Бэклог"
 				items={backlog}
 				actionLabel={null}
-				onAction={(task) => sprintNames[0] && moveTo(task, sprintNames[0])}
+				onAction={(task) =>
+					sprintNames[0] && moveTo(task, sprintNames[0])
+				}
 				extra={
 					<button
 						type="button"
@@ -132,9 +202,20 @@ function BacklogPage() {
 	);
 }
 
-function IssueSection({ title, meta, goal, items, extra, actionLabel, onAction }) {
+function IssueSection({
+	title,
+	meta,
+	goal,
+	items,
+	extra,
+	actionLabel,
+	onAction,
+}) {
 	const [open, setOpen] = useState(true);
-	const points = items.reduce((sum, task) => sum + Number(task.story_points || 0), 0);
+	const points = items.reduce(
+		(sum, task) => sum + Number(task.story_points || 0),
+		0,
+	);
 	return (
 		<section className="jira-section rounded-[10px] bg-[#f1f2f4] p-2">
 			<header className="flex flex-wrap items-center gap-3 px-2 py-1.5">
@@ -150,20 +231,28 @@ function IssueSection({ title, meta, goal, items, extra, actionLabel, onAction }
 					)}
 					{title}
 				</button>
-				{meta && <span className="text-[12px] text-muted-foreground">{meta}</span>}
+				{meta && (
+					<span className="text-[12px] text-muted-foreground">
+						{meta}
+					</span>
+				)}
 				<span className="text-[12px] text-muted-foreground">
 					{items.length} задач · {points} SP
 				</span>
 				<span className="ml-auto">{extra}</span>
 			</header>
-			{goal && open && <p className="px-8 pb-2 text-[12px] text-muted-foreground">{goal}</p>}
+			{goal && open && (
+				<p className="px-8 pb-2 text-[12px] text-muted-foreground">
+					{goal}
+				</p>
+			)}
 			{open && (
 				<div className="jira-rows overflow-hidden rounded-[6px] bg-white">
 					{items.length ? (
 						items.map((task) => (
 							<div
 								key={task.id}
-								className="group flex items-center gap-3 border-b border-[#dfe1e6] px-3 py-2 last:border-b-0 hover:bg-white"
+								className="group flex items-center gap-3 border-b border-[#dfe1e6] px-3 py-2 last:border-b-0"
 							>
 								<IssueTypeIcon type={task.type} />
 								<Link

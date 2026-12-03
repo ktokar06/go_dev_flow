@@ -1,9 +1,13 @@
 export default function DocContent({ content }) {
-	const blocks = (content || "").split("\n").filter((line) => line.trim().length > 0);
+	const blocks = (content || "")
+		.split("\n")
+		.filter((line) => line.trim().length > 0);
 
 	if (!blocks.length) {
 		return (
-			<p className="text-[12.5px] text-muted-foreground">Текст документа пока не заполнен.</p>
+			<p className="text-[12.5px] text-muted-foreground">
+				Текст документа пока не заполнен.
+			</p>
 		);
 	}
 
@@ -12,7 +16,10 @@ export default function DocContent({ content }) {
 			{blocks.map((line, index) => {
 				if (line.startsWith("## ")) {
 					return (
-						<h3 key={index} className="pt-2 text-[14px] font-semibold">
+						<h3
+							key={index}
+							className="pt-2 text-[14px] font-semibold"
+						>
 							{line.replace("## ", "")}
 						</h3>
 					);
@@ -29,7 +36,10 @@ export default function DocContent({ content }) {
 					);
 				}
 				return (
-					<p key={index} className="text-[12.5px] leading-relaxed text-foreground/80">
+					<p
+						key={index}
+						className="text-[12.5px] leading-relaxed text-foreground/80"
+					>
 						{line.replaceAll("`", "")}
 					</p>
 				);

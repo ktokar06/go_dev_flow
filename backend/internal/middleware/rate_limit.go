@@ -26,12 +26,14 @@ func RateLimit(limit int, window time.Duration, next http.Handler) http.Handler 
 		now := time.Now()
 		mu.Lock()
 		item, known := clients[key]
+
 		if !known && len(clients) >= maxRateLimitClients {
 			for client, value := range clients {
 				if now.Sub(value.started) >= window {
 					delete(clients, client)
 				}
 			}
+
 			if len(clients) >= maxRateLimitClients {
 				mu.Unlock()
 				w.Header().Set("Retry-After", strconv.Itoa(int(window.Seconds())+1))
@@ -43,6 +45,7 @@ func RateLimit(limit int, window time.Duration, next http.Handler) http.Handler 
 		if item.started.IsZero() || now.Sub(item.started) >= window {
 			item = bucket{started: now}
 		}
+
 		item.count++
 		clients[key] = item
 
@@ -60,8 +63,10 @@ func RateLimit(limit int, window time.Duration, next http.Handler) http.Handler 
 			if encodeErr != nil {
 				slog.Debug("rate limit response failed", "error", encodeErr)
 			}
+
 			return
 		}
+
 		next.ServeHTTP(w, r)
 	})
 }

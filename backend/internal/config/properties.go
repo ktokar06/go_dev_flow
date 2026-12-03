@@ -23,6 +23,7 @@ func loadProperties(path string) (map[string]string, error) {
 
 		return nil, fmt.Errorf("open config file: %w", err)
 	}
+
 	defer closer.Close("file", file)
 	values := make(map[string]string)
 	scanner := bufio.NewScanner(file)
@@ -35,11 +36,13 @@ func loadProperties(path string) (map[string]string, error) {
 		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
 			continue
 		}
+
 		parts := strings.SplitN(line, "=", 2)
 
 		if len(parts) != 2 || strings.TrimSpace(parts[0]) == "" {
 			return nil, fmt.Errorf("invalid config at line %d", lineNumber)
 		}
+
 		values[strings.TrimSpace(parts[0])] = strings.TrimSpace(parts[1])
 	}
 

@@ -11,7 +11,7 @@ import { useAuth } from "lib/AuthContext";
 import { hasPermission, roleLabel } from "lib/roles";
 
 export const Route = createFileRoute("/_authed/team")({
-	head: () => ({ meta: [{ title: "Опора — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Опора - GoDevFlow" }] }),
 	component: TeamPage,
 });
 
@@ -19,7 +19,11 @@ function Summary({ label, value, tone = "text-foreground" }) {
 	return (
 		<div className="panel p-3.5">
 			<p className="eyebrow">{label}</p>
-			<p className={`num mt-1.5 text-[22px] font-semibold leading-none ${tone}`}>{value}</p>
+			<p
+				className={`num mt-1.5 text-[22px] font-semibold leading-none ${tone}`}
+			>
+				{value}
+			</p>
 		</div>
 	);
 }
@@ -29,7 +33,11 @@ function TeamPage() {
 	const navigate = useNavigate();
 	const [selfCheckinOpen, setSelfCheckinOpen] = useState(false);
 	const { user } = useAuth();
-	const { items: allMembers, loading, reload } = useCollection("TeamMember", { sort: "name" });
+	const {
+		items: allMembers,
+		loading,
+		reload,
+	} = useCollection("TeamMember", { sort: "name" });
 	const seesAll = user?.role === "admin";
 	const selfCard = allMembers.find((member) => member.email === user?.email);
 	const members =
@@ -38,13 +46,21 @@ function TeamPage() {
 			: allMembers.filter((member) => member.team === selfCard.team);
 
 	const avgLoad = members.length
-		? Math.round(members.reduce((sum, member) => sum + (member.load || 0), 0) / members.length)
+		? Math.round(
+				members.reduce((sum, member) => sum + (member.load || 0), 0) /
+					members.length,
+			)
 		: 0;
-	const overloaded = members.filter((member) => (member.load || 0) > 100).length;
-	const available = members.filter((member) => member.state === "available").length;
+	const overloaded = members.filter(
+		(member) => (member.load || 0) > 100,
+	).length;
+	const available = members.filter(
+		(member) => member.state === "available",
+	).length;
 	const troubled = members.filter((member) => member.note).length;
 	const self = members.find(
-		(member) => member.email === user?.email || member.name === user?.full_name,
+		(member) =>
+			member.email === user?.email || member.name === user?.full_name,
 	);
 	const canManageTeam = hasPermission(user, "manage_team");
 
@@ -72,7 +88,9 @@ function TeamPage() {
 				<Summary
 					label="Средняя загрузка"
 					value={`${avgLoad}%`}
-					tone={avgLoad > 90 ? "status-danger-text" : "text-foreground"}
+					tone={
+						avgLoad > 90 ? "status-danger-text" : "text-foreground"
+					}
 				/>
 				<Summary
 					label="Перегружены"
@@ -94,7 +112,9 @@ function TeamPage() {
 							<p className="eyebrow text-accent">
 								Мой профиль · {roleLabel(user?.role)}
 							</p>
-							<h2 className="mt-1 text-[17px] font-semibold">{self.name}</h2>
+							<h2 className="mt-1 text-[17px] font-semibold">
+								{self.name}
+							</h2>
 							<p className="mt-1 text-[11.5px] text-muted-foreground">
 								{self.role} · {self.email}
 							</p>
@@ -113,13 +133,16 @@ function TeamPage() {
 						<div>
 							<p className="eyebrow">Оценка дня</p>
 							<p className="num mt-1 text-[18px] font-semibold">
-								{self.daily_rating ? `${self.daily_rating}/5` : "—"}
+								{self.daily_rating
+									? `${self.daily_rating}/5`
+									: "-"}
 							</p>
 						</div>
 						<div>
 							<p className="eyebrow">Комментарий сегодня</p>
 							<p className="mt-1 text-[12px] text-muted-foreground">
-								{self.daily_comment || "Расскажите, как проходит день"}
+								{self.daily_comment ||
+									"Расскажите, как проходит день"}
 							</p>
 						</div>
 					</div>
@@ -129,7 +152,10 @@ function TeamPage() {
 			{loading ? (
 				<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 					{[0, 1, 2, 3, 4, 5].map((key) => (
-						<div key={key} className="h-56 animate-pulse rounded-2xl bg-muted/60" />
+						<div
+							key={key}
+							className="h-56 animate-pulse rounded-2xl bg-muted/60"
+						/>
 					))}
 				</div>
 			) : members.length === 0 ? (
@@ -147,13 +173,19 @@ function TeamPage() {
 							className="space-y-3"
 						>
 							<header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-								<h2 id={`team-${group.team}`} className="text-[16px] font-semibold">
+								<h2
+									id={`team-${group.team}`}
+									className="text-[16px] font-semibold"
+								>
 									{group.team}
-									{group.team === self?.team ? " · моя команда" : ""}
+									{group.team === self?.team
+										? " · моя команда"
+										: ""}
 								</h2>
 								<span className="text-[13px] text-[var(--ds-text-subtle)]">
 									{group.lead ? `Лид: ${group.lead}` : ""} ·{" "}
-									{group.members.length} чел. · {summary(group.members)}
+									{group.members.length} чел. ·{" "}
+									{summary(group.members)}
 								</span>
 							</header>
 							<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -161,7 +193,11 @@ function TeamPage() {
 									<MemberCard
 										key={member.id}
 										member={member}
-										onEdit={canManageTeam ? setEditMember : undefined}
+										onEdit={
+											canManageTeam
+												? setEditMember
+												: undefined
+										}
 									/>
 								))}
 							</div>
@@ -203,15 +239,22 @@ function groupByTeam(members, myTeam) {
 		map.set(key, [...(map.get(key) || []), member]);
 	});
 	const rank = (team) =>
-		team === myTeam ? -1 : TEAM_ORDER.includes(team) ? TEAM_ORDER.indexOf(team) : 99;
+		team === myTeam
+			? -1
+			: TEAM_ORDER.includes(team)
+				? TEAM_ORDER.indexOf(team)
+				: 99;
 	return [...map.entries()]
 		.sort(([a], [b]) => rank(a) - rank(b))
 		.map(([team, list]) => ({
 			team,
-			lead: list.find((m) => /Lead/.test(m.role || ""))?.name || list[0]?.team_lead,
+			lead:
+				list.find((m) => /Lead/.test(m.role || ""))?.name ||
+				list[0]?.team_lead,
 			members: [...list].sort(
 				(a, b) =>
-					(ROLE_ORDER.indexOf(a.role) + 1 || 99) - (ROLE_ORDER.indexOf(b.role) + 1 || 99),
+					(ROLE_ORDER.indexOf(a.role) + 1 || 99) -
+					(ROLE_ORDER.indexOf(b.role) + 1 || 99),
 			),
 		}));
 }

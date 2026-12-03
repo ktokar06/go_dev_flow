@@ -5,7 +5,12 @@ export function splitSteps(steps) {
 		.filter(Boolean);
 }
 
-export default function StepsChecklist({ steps, done = [], onToggle, busy = false }) {
+export default function StepsChecklist({
+	steps,
+	done = [],
+	onToggle,
+	busy = false,
+}) {
 	const items = splitSteps(steps);
 	if (!items.length)
 		return (
@@ -33,7 +38,9 @@ export default function StepsChecklist({ steps, done = [], onToggle, busy = fals
 							</span>
 							<span
 								className={
-									checked ? "text-[var(--ds-text-subtle)] line-through" : ""
+									checked
+										? "text-[var(--ds-text-subtle)] line-through"
+										: ""
 								}
 							>
 								{step}

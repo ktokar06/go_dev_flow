@@ -71,5 +71,7 @@ export function groupByFolder(attachments = []) {
 
 export const relativeName = (attachment) => {
 	const path = attachment.path || "";
-	return path.includes("/") ? path.split("/").slice(1).join("/") : attachment.name;
+	return path.includes("/")
+		? path.split("/").slice(1).join("/")
+		: attachment.name;
 };

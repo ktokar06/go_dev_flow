@@ -16,7 +16,8 @@ export async function releaseAction(id, action, body) {
 		pending.delete(key);
 		return result;
 	} catch (error) {
-		if (error.status && error.status < 500 && error.status !== 409) pending.delete(key);
+		if (error.status && error.status < 500 && error.status !== 409)
+			pending.delete(key);
 		throw error;
 	}
 }

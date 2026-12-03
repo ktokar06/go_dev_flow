@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { defineRoute as createFileRoute, useNavigate } from "lib/navigation";
 import { Bug, Plus } from "components/ui/icons";
 import PageHeader from "components/common/PageHeader";
@@ -11,14 +10,16 @@ import { createRecord, updateRecord } from "lib/records";
 import { useAuth } from "lib/AuthContext";
 import { toast } from "lib/toast";
 import { DEFECT_STATUS } from "lib/labels";
-import { ROLE_STREAM } from "hooks/useRoleStream";
 
 export const Route = createFileRoute("/_authed/defects")({
-	head: () => ({ meta: [{ title: "Дефекты — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Дефекты - GoDevFlow" }] }),
 	component: DefectsPage,
 });
 
-const COLUMNS = Object.entries(DEFECT_STATUS).map(([key, item]) => ({ key, label: item.label }));
+const COLUMNS = Object.entries(DEFECT_STATUS).map(([key, item]) => ({
+	key,
+	label: item.label,
+}));
 
 function DefectsPage() {
 	const navigate = useNavigate();
@@ -28,35 +29,34 @@ function DefectsPage() {
 		loading,
 		setItems,
 	} = useCollection("Defect", { sort: "-created_date" });
-	const ownStream = user?.role === "qa" ? null : ROLE_STREAM[user?.role] || null;
-	const canSeeAllStreams = user?.role === "admin" || user?.role === "team_lead";
-	const visible = useMemo(
-		() =>
-			defects.filter(
-				(defect) => canSeeAllStreams || !ownStream || defect.stream === ownStream,
-			),
-		[defects, canSeeAllStreams, ownStream],
-	);
+	const visible = defects;
 
 	const move = async (defect, status) => {
 		if (defect.status === status) return;
 		const previous = defects;
 		setItems((prev) =>
-			prev.map((item) => (item.id === defect.id ? { ...item, status } : item)),
+			prev.map((item) =>
+				item.id === defect.id ? { ...item, status } : item,
+			),
 		);
 		try {
 			await updateRecord("Defect", defect.id, { status });
 			createRecord("DefectHistory", {
 				defect_id: defect.id,
-				author_name: user?.full_name || user?.email || "Участник команды",
+				author_name:
+					user?.full_name || user?.email || "Участник команды",
 				action: "status",
 				from_value: defect.status,
 				to_value: status,
 			}).catch(() => {});
-			toast.success(`«${defect.title}» → ${DEFECT_STATUS[status]?.label || status}`);
+			toast.success(
+				`«${defect.title}» → ${DEFECT_STATUS[status]?.label || status}`,
+			);
 		} catch (error) {
 			setItems(previous);
-			toast.error(`Статус не сохранён: ${error?.message || "ошибка сервера"}`);
+			toast.error(
+				`Статус не сохранён: ${error?.message || "ошибка сервера"}`,
+			);
 		}
 	};
 
@@ -65,7 +65,7 @@ function DefectsPage() {
 			<PageHeader
 				eyebrow="Поставка"
 				title="Дефекты"
-				description="Перетаскивайте карточки между колонками — статус сохранится сразу."
+				description="Перетаскивайте карточки между колонками - статус сохранится сразу."
 			>
 				<ActionButton onClick={() => navigate({ to: "/defects/new" })}>
 					<Plus /> Новый дефект

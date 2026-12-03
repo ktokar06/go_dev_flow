@@ -3,7 +3,7 @@ import QuickCreate from "components/workitem/QuickCreate";
 import { Route as list } from "./testing";
 
 export const Route = defineRoute("/_authed/testing_/new")({
-	head: () => ({ meta: [{ title: "Новый тест-кейс — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новый тест-кейс - GoDevFlow" }] }),
 	component: NewTestCase,
 });
 

@@ -10,7 +10,9 @@ export function useMyTeam() {
 	const members = useCollection("TeamMember", { sort: "name" });
 	return useMemo(() => {
 		const me =
-			members.items.find((member) => member.email && member.email === user?.email) || null;
+			members.items.find(
+				(member) => member.email && member.email === user?.email,
+			) || null;
 		const allTeams = ALL_TEAMS_ROLES.includes(user?.role) || !me?.team;
 		const team = allTeams ? null : me.team;
 		const teammates = team
@@ -18,9 +20,14 @@ export function useMyTeam() {
 			: members.items;
 		const names = new Set(teammates.map((member) => member.name));
 		const everyTeam = [
-			...new Set(members.items.map((member) => member.team).filter(Boolean)),
+			...new Set(
+				members.items.map((member) => member.team).filter(Boolean),
+			),
 		].sort();
-		const teams = allTeams || PICK_TEAM_ROLES.includes(user?.role) ? everyTeam : [team];
+		const teams =
+			allTeams || PICK_TEAM_ROLES.includes(user?.role)
+				? everyTeam
+				: [team];
 		return {
 			me,
 			team,

@@ -13,6 +13,7 @@ func recordScope(entity string, scope map[string]string, offset int) (string, []
 		if key == "__request_email" || key == "__request_role" || key == ParentAssignee {
 			continue
 		}
+
 		args = append(args, value)
 		parameter := fmt.Sprintf("$%d", offset+len(args))
 
@@ -25,6 +26,8 @@ func recordScope(entity string, scope map[string]string, offset int) (string, []
 			conditions = append(conditions, condition)
 		case "stream":
 			conditions = append(conditions, "record.stream="+parameter)
+		case "__streams":
+			conditions = append(conditions, "record.stream=any(string_to_array("+parameter+",','))")
 		case "__assignee_stream":
 			if entity != "test-cases" && entity != "defects" {
 				return "", nil, ErrInvalidRecord
@@ -34,7 +37,7 @@ func recordScope(entity string, scope map[string]string, offset int) (string, []
 			if entity != "documents" {
 				return "", nil, ErrInvalidRecord
 			}
-			conditions = append(conditions, "exists(select 1 from team_members tm where tm.id=record.owner_id and tm.stream="+parameter+")")
+			conditions = append(conditions, "exists(select 1 from team_members tm where tm.id=record.owner_id and "+MemberStreamCondition("tm", parameter)+")")
 		case "__request_user_id":
 			if entity != "access-requests" {
 				return "", nil, ErrInvalidRecord
@@ -51,4 +54,8 @@ func recordScope(entity string, scope map[string]string, offset int) (string, []
 	}
 
 	return " and " + strings.Join(conditions, " and "), args, nil
+}
+
+func MemberStreamCondition(alias, parameter string) string {
+	return "(" + alias + ".stream=any(string_to_array(" + parameter + ",',')) or exists(select 1 from workspace_members wm cross join lateral jsonb_array_elements_text(wm.professional_roles) specialization(role) where wm.member_id=" + alias + ".id and (case specialization.role when 'dba' then 'database' else specialization.role end=any(string_to_array(" + parameter + ",',')) or (specialization.role='fullstack' and string_to_array(" + parameter + ",',') && ARRAY['frontend','backend']))))"
 }

@@ -20,6 +20,7 @@ func (a *API) vmAuthorized(w http.ResponseWriter, r *http.Request) bool {
 		writeError(w, statusUnauthorized, "unauthorized")
 		return false
 	}
+
 	role := claimString(claims, "role")
 
 	if !a.policy.Allows(role, "virtual-machines.manage") {
@@ -31,6 +32,14 @@ func (a *API) vmAuthorized(w http.ResponseWriter, r *http.Request) bool {
 }
 
 func (a *API) virtualMachineAction(w http.ResponseWriter, r *http.Request) {
+	if strings.HasSuffix(r.URL.Path, "/credentials") {
+		a.vmCredentials(w, r)
+		return
+	}
+	if r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/console") {
+		a.virtualMachineConsole(w, r)
+		return
+	}
 
 	if r.Method == http.MethodGet && strings.HasSuffix(strings.TrimRight(r.URL.Path, "/"), "/terminal") {
 		a.virtualMachineTerminal(w, r)
@@ -40,6 +49,7 @@ func (a *API) virtualMachineAction(w http.ResponseWriter, r *http.Request) {
 	if !a.vmAuthorized(w, r) {
 		return
 	}
+
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/virtual-machines/"), "/"), "/")
 
 	if len(parts) != 2 {
@@ -63,6 +73,7 @@ func (a *API) virtualMachineAction(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusNotFound, "unknown action")
 		return
 	}
+
 	var command string
 
 	if parts[1] == "exec" {
@@ -73,6 +84,7 @@ func (a *API) virtualMachineAction(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusBadRequest, "invalid JSON")
 			return
 		}
+
 		command, _ = data["command"].(string)
 
 		if strings.TrimSpace(command) == "" || len(command) > 4096 {
@@ -80,6 +92,7 @@ func (a *API) virtualMachineAction(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+
 	result, err := a.vmService.Execute(r.Context(), parts[0], parts[1], command)
 
 	if err != nil {
@@ -92,9 +105,11 @@ func (a *API) virtualMachineAction(w http.ResponseWriter, r *http.Request) {
 		if errors.Is(err, service.ErrVMConfiguration) {
 			status = statusValidationError
 		}
+
 		writeError(w, status, err.Error())
 		return
 	}
+
 	writeJSON(w, 200, result)
 }
 
@@ -127,8 +142,27 @@ func validateVM(data map[string]any) map[string]string {
 			fields[key] = "Обязательное поле, до 253 символов"
 		}
 	}
+
 	host, _ := data["host"].(string)
 	username, _ := data["username"].(string)
+
+	if host == "vm-qemu" {
+		for key, maximum := range map[string]float64{"cpu_cores": 4, "memory_mb": 4096, "disk_gb": 32} {
+			if value, ok := data[key].(float64); ok && value > maximum {
+				fields[key] = fmt.Sprintf("Лимит контроллера: %.0f", maximum)
+			}
+		}
+
+		for key, expected := range map[string]string{"acceleration": "tcg", "network": "none", "display": "std"} {
+			if value, exists := data[key]; exists && value != nil && value != expected {
+				fields[key] = "Контроллер поддерживает: " + expected
+			}
+		}
+
+		if value, _ := data["iso_url"].(string); value != "" {
+			fields["iso_url"] = "Используется ISO, подключённый администратором контроллера"
+		}
+	}
 
 	if !vmHost.MatchString(host) && net.ParseIP(host) == nil {
 		fields["host"] = "Укажите IP или имя хоста без протокола и порта"
@@ -141,14 +175,15 @@ func validateVM(data map[string]any) map[string]string {
 	if !vmUser.MatchString(username) {
 		fields["username"] = "Некорректное SSH-имя пользователя"
 	}
+
 	port, ok := data["port"].(float64)
 
 	if !ok || port < 1 || port > 65535 || port != float64(int(port)) {
 		fields["port"] = "Порт: целое число от 1 до 65535"
 	}
 
-	if data["auth_type"] != "agent" && data["auth_type"] != "private_key" {
-		fields["auth_type"] = "Выберите SSH agent или ключ сервера"
+	if data["auth_type"] != "password" && data["auth_type"] != "private_key" {
+		fields["auth_type"] = "Выберите пароль или отдельный SSH-ключ"
 	}
 
 	if data["environment"] != "development" && data["environment"] != "staging" && data["environment"] != "production" {
@@ -161,6 +196,7 @@ func validateVM(data map[string]any) map[string]string {
 		if !exists || value == nil {
 			continue
 		}
+
 		number, ok := value.(float64)
 
 		if !ok || number != float64(int(number)) || number < limits[0] || number > limits[1] {
@@ -174,6 +210,7 @@ func validateVM(data map[string]any) map[string]string {
 		if !exists || value == nil {
 			continue
 		}
+
 		text, _ := value.(string)
 
 		if !allowed[text] {
@@ -194,6 +231,7 @@ func validateVM(data map[string]any) map[string]string {
 		if !exists || value == nil {
 			continue
 		}
+
 		text, ok := value.(string)
 
 		if !ok || len(text) > 2048 {
@@ -225,7 +263,28 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 	if !a.vmAuthorized(w, r) {
 		return
 	}
+
 	id := strings.Trim(strings.TrimPrefix(r.URL.Path, "/virtual-machines"), "/")
+
+	if r.Method == http.MethodDelete && id != "" {
+		vm, err := a.postgres.Get(r.Context(), "virtual-machines", id)
+		if err != nil {
+			writeStoreError(w, err)
+			return
+		}
+		if vm["host"] == "vm-qemu" {
+			if _, err := a.vmService.Execute(r.Context(), id, "stop", ""); err != nil {
+				status := http.StatusBadGateway
+
+				if errors.Is(err, service.ErrVMNotFound) {
+					status = statusNotFound
+				}
+
+				writeError(w, status, err.Error())
+				return
+			}
+		}
+	}
 
 	if r.Method == http.MethodGet || r.Method == http.MethodDelete {
 		a.entity(w, r)
@@ -236,6 +295,7 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusMethodNotAllowed, "method not allowed")
 		return
 	}
+
 	create := r.Method == http.MethodPost
 
 	if create && id != "" {
@@ -250,6 +310,7 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+
 	r.Body = http.MaxBytesReader(w, r.Body, 32768)
 	input, err := decodeMap(r)
 
@@ -257,7 +318,8 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusBadRequest, "invalid JSON")
 		return
 	}
-	data := map[string]any{"port": float64(22), "auth_type": "agent", "environment": "staging"}
+
+	data := map[string]any{"port": float64(22), "auth_type": "private_key", "environment": "staging", "network": "none", "acceleration": "tcg", "display": "std"}
 
 	if !create {
 		data, err = a.postgres.Get(r.Context(), "virtual-machines", id)
@@ -267,6 +329,7 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+
 	allowed := []string{"name", "host", "port", "username", "auth_type", "environment", "startup_command", "stop_command", "restart_command", "health_command", "desktop_url", "cpu_cores", "memory_mb", "disk_gb", "os_image", "iso_url", "display", "network", "acceleration", "boot_from"}
 
 	for _, key := range allowed {
@@ -279,6 +342,7 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 		writeValidationError(w, fields)
 		return
 	}
+
 	clean := map[string]any{"status": "unknown", "last_error": nil, "last_checked_at": nil, "updated_date": time.Now()}
 
 	for _, key := range allowed {
@@ -286,16 +350,19 @@ func (a *API) virtualMachines(w http.ResponseWriter, r *http.Request) {
 			clean[key] = value
 		}
 	}
+
 	item, err := a.postgres.Save(r.Context(), "virtual-machines", id, clean, create)
 
 	if err != nil {
 		writeError(w, statusInternalServerError, "Не удалось сохранить VM")
 		return
 	}
+
 	status := 200
 
 	if create {
 		status = 201
 	}
+
 	writeJSON(w, status, item)
 }

@@ -1,12 +1,22 @@
 import * as Menu from "components/ui/popup";
-import { Check, ChevronDown, Layers, ListFilter, Search, Users } from "components/ui/icons";
+import {
+	Check,
+	ChevronDown,
+	Layers,
+	ListFilter,
+	Search,
+	Users,
+} from "components/ui/icons";
 import { Avatar } from "components/workitem/IssueBits";
 import { cn } from "lib/utils";
 
 export function BoardSearch({ value, onChange }) {
 	return (
 		<label className="jira-filter-btn w-[200px] font-normal">
-			<Search aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground" />
+			<Search
+				aria-hidden="true"
+				className="h-4 w-4 shrink-0 text-muted-foreground"
+			/>
 			<span className="sr-only">Поиск задач</span>
 			<input
 				value={value}
@@ -20,7 +30,11 @@ export function BoardSearch({ value, onChange }) {
 
 export function AssigneeFacepile({ members, value, onChange }) {
 	return (
-		<div role="group" aria-label="Фильтр по исполнителю" className="flex items-center pl-1.5">
+		<div
+			role="group"
+			aria-label="Фильтр по исполнителю"
+			className="flex items-center pl-1.5"
+		>
 			{members.slice(0, 6).map((member) => {
 				const active = value.includes(member.name);
 				return (
@@ -32,7 +46,9 @@ export function AssigneeFacepile({ members, value, onChange }) {
 						onClick={() =>
 							onChange(
 								active
-									? value.filter((name) => name !== member.name)
+									? value.filter(
+											(name) => name !== member.name,
+										)
 									: [...value, member.name],
 							)
 						}
@@ -51,7 +67,10 @@ export function AssigneeFacepile({ members, value, onChange }) {
 }
 
 export function FilterDropdown({ groups, value, onChange }) {
-	const count = Object.values(value).reduce((sum, list) => sum + (list?.length || 0), 0);
+	const count = Object.values(value).reduce(
+		(sum, list) => sum + (list?.length || 0),
+		0,
+	);
 	const toggle = (groupId, optionValue) => {
 		const current = value[groupId] || [];
 		onChange({
@@ -90,8 +109,12 @@ export function FilterDropdown({ groups, value, onChange }) {
 							{group.options.map((option) => (
 								<Menu.CheckboxItem
 									key={option.value}
-									checked={(value[group.id] || []).includes(option.value)}
-									onCheckedChange={() => toggle(group.id, option.value)}
+									checked={(value[group.id] || []).includes(
+										option.value,
+									)}
+									onCheckedChange={() =>
+										toggle(group.id, option.value)
+									}
 									onSelect={(event) => event.preventDefault()}
 									className="gdf-menu-item"
 								>
@@ -108,7 +131,10 @@ export function FilterDropdown({ groups, value, onChange }) {
 					{count > 0 && (
 						<>
 							<Menu.Separator className="mx-3 my-1 h-px bg-foreground/10" />
-							<Menu.Item className="gdf-menu-item" onSelect={() => onChange({})}>
+							<Menu.Item
+								className="gdf-menu-item"
+								onSelect={() => onChange({})}
+							>
 								Сбросить фильтры
 							</Menu.Item>
 						</>
@@ -136,7 +162,9 @@ export function GroupDropdown({ value, onChange }) {
 					data-active={value !== "none" || undefined}
 				>
 					<Layers className="h-4 w-4" />{" "}
-					{value === "none" ? "Группировать" : `По: ${GROUP_BY[value].toLowerCase()}`}{" "}
+					{value === "none"
+						? "Группировать"
+						: `По: ${GROUP_BY[value].toLowerCase()}`}{" "}
 					<ChevronDown className="h-3 w-3" />
 				</button>
 			</Menu.Trigger>
@@ -148,7 +176,11 @@ export function GroupDropdown({ value, onChange }) {
 				>
 					<Menu.RadioGroup value={value} onValueChange={onChange}>
 						{Object.entries(GROUP_BY).map(([key, label]) => (
-							<Menu.RadioItem key={key} value={key} className="gdf-menu-item">
+							<Menu.RadioItem
+								key={key}
+								value={key}
+								className="gdf-menu-item"
+							>
 								<span className="flex-1">{label}</span>
 								<Menu.ItemIndicator>
 									<Check className="h-3.5 w-3.5" />
@@ -178,7 +210,8 @@ export function TeamPicker({ team, teams, myTeam, onChange }) {
 					className="jira-filter-btn"
 					data-active={team !== "all" || undefined}
 				>
-					<Users className="h-4 w-4" /> {label} <ChevronDown className="h-3 w-3" />
+					<Users className="h-4 w-4" /> {label}{" "}
+					<ChevronDown className="h-3 w-3" />
 				</button>
 			</Menu.Trigger>
 			<Menu.Portal>
@@ -189,7 +222,11 @@ export function TeamPicker({ team, teams, myTeam, onChange }) {
 				>
 					<Menu.RadioGroup value={team} onValueChange={onChange}>
 						{["all", ...teams].map((key) => (
-							<Menu.RadioItem key={key} value={key} className="gdf-menu-item">
+							<Menu.RadioItem
+								key={key}
+								value={key}
+								className="gdf-menu-item"
+							>
 								<span className="flex-1">
 									{key === "all" ? "Все команды" : key}
 									{key === myTeam ? " · моя" : ""}

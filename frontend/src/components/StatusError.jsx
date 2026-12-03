@@ -36,12 +36,24 @@ const CONFIG = {
 
 export function DefaultCatchBoundary({ error }) {
 	const router = useRouter();
-	const status = error?.status || error?.statusCode || error?.data?.status || 500;
-	return <StatusError status={status} error={error} onRetry={() => router.invalidate()} />;
+	const status =
+		error?.status || error?.statusCode || error?.data?.status || 500;
+	return (
+		<StatusError
+			status={status}
+			error={error}
+			onRetry={() => router.invalidate()}
+		/>
+	);
 }
 
 export function NotFound({ children }) {
-	return <StatusError status={404} error={children ? { message: children } : undefined} />;
+	return (
+		<StatusError
+			status={404}
+			error={children ? { message: children } : undefined}
+		/>
+	);
 }
 
 export default function StatusError({ status, error, onRetry }) {
@@ -75,7 +87,10 @@ export default function StatusError({ status, error, onRetry }) {
 				aria-labelledby="error-title"
 				className="w-full max-w-xl py-6 text-left sm:py-8"
 			>
-				<h1 id="error-title" className="text-[40px] font-medium tracking-tight">
+				<h1
+					id="error-title"
+					className="text-[40px] font-medium tracking-tight"
+				>
 					{config.title}
 				</h1>
 				<p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted-foreground">
@@ -86,11 +101,18 @@ export default function StatusError({ status, error, onRetry }) {
 						aria-label="Состояние соединения"
 						className="my-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm"
 					>
-						<li className="text-[var(--ds-text-success)]">Веб-интерфейс доступен</li>
-						<li aria-hidden="true" className="text-muted-foreground">
+						<li className="text-[var(--ds-text-success)]">
+							Веб-интерфейс доступен
+						</li>
+						<li
+							aria-hidden="true"
+							className="text-muted-foreground"
+						>
 							→
 						</li>
-						<li className="text-[var(--ds-text-danger)]">API не ответил корректно</li>
+						<li className="text-[var(--ds-text-danger)]">
+							API не ответил корректно
+						</li>
 					</ol>
 				)}
 				<div className="status-error-actions mt-8 flex flex-wrap items-center gap-3">
@@ -101,16 +123,19 @@ export default function StatusError({ status, error, onRetry }) {
 						onClick={retry}
 					>
 						<RefreshCw aria-hidden="true" className="h-4 w-4" />{" "}
-						{retrying ? "Проверяем соединение…" : "Повторить попытку"}
+						{retrying
+							? "Проверяем соединение…"
+							: "Повторить попытку"}
 					</ActionButton>
-					<Link
-						to="/"
-						className="ds-btn ds-btn-default"
-					>
-						<Home aria-hidden="true" className="h-4 w-4" /> На главную
+					<Link to="/" className="ds-btn ds-btn-default">
+						<Home aria-hidden="true" className="h-4 w-4" /> На
+						главную
 					</Link>
 				</div>
-				<p role="status" className="mt-4 min-h-6 text-sm text-muted-foreground">
+				<p
+					role="status"
+					className="mt-4 min-h-6 text-sm text-muted-foreground"
+				>
 					{retryFailed
 						? "Соединение пока не восстановлено. Попробуйте позже."
 						: retrying

@@ -1,6 +1,13 @@
 import { Link } from "lib/navigation";
 import * as Menu from "components/ui/popup";
-import { Bug, FileText, ClipboardCheck as FlaskConical, ListChecks, Plus, Rocket } from "components/ui/icons";
+import {
+	Bug,
+	FileText,
+	ClipboardCheck as FlaskConical,
+	ListChecks,
+	Plus,
+	Rocket,
+} from "components/ui/icons";
 
 const surface = "gdf-topbar-menu z-50 text-foreground outline-none";
 
@@ -8,7 +15,10 @@ export function CreateMenu({ can = () => true }) {
 	return (
 		<Menu.Root>
 			<Menu.Trigger asChild>
-				<button type="button" className="ds-btn ds-btn-primary shrink-0">
+				<button
+					type="button"
+					className="ds-btn ds-btn-primary shrink-0"
+				>
 					<Plus /> Создать
 				</button>
 			</Menu.Trigger>

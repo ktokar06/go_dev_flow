@@ -21,6 +21,7 @@ func (a *API) validateTestRun(w http.ResponseWriter, r *http.Request, id string,
 	for key, value := range data {
 		merged[key] = value
 	}
+
 	counts := map[string]float64{}
 	fields := map[string]string{}
 
@@ -30,6 +31,7 @@ func (a *API) validateTestRun(w http.ResponseWriter, r *http.Request, id string,
 		if value == nil {
 			value = float64(0)
 		}
+
 		n, ok := value.(float64)
 
 		if !ok || n < 0 || n > math.MaxInt32 || n != math.Trunc(n) {

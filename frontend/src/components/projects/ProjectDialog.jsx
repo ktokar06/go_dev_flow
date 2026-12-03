@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Field, SelectInput, TextArea, TextInput } from "components/common/FormFields";
+import { useEffect, useState } from "react";
+import { entities } from "api/client";
+import {
+	Field,
+	SelectInput,
+	TextArea,
+	TextInput,
+} from "components/common/FormFields";
 import ActionButton from "components/common/ActionButton";
 import { createRecord } from "lib/records";
 
@@ -10,7 +16,11 @@ const types = [
 	{ value: "service", label: "Сервис и поддержка" },
 ];
 
-export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange }) {
+export default function ProjectDialog({
+	onOpenChange,
+	onCreated,
+	onBusyChange,
+}) {
 	const [step, setStep] = useState(0);
 	const [form, setForm] = useState({
 		name: "",
@@ -18,7 +28,7 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 		description: "",
 		project_type: "software",
 		methodology: "kanban",
-		owner_name: "",
+		owner_id: "",
 		target_date: "",
 	});
 	const [busy, setBusy] = useState(false);
@@ -26,7 +36,26 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 	const [created, setCreated] = useState(null);
 	const [stage, setStage] = useState("");
 	const [complete, setComplete] = useState(false);
-	const set = (key) => (event) => setForm((value) => ({ ...value, [key]: event.target.value }));
+	const [members, setMembers] = useState([]);
+	const [membersLoading, setMembersLoading] = useState(true);
+	const [membersError, setMembersError] = useState("");
+	useEffect(() => {
+		const controller = new AbortController();
+		entities.TeamMember.list("name", 300, { signal: controller.signal })
+			.then(setMembers)
+			.catch((reason) => {
+				if (!controller.signal.aborted)
+					setMembersError(
+						reason.message || "Не удалось загрузить участников",
+					);
+			})
+			.finally(() => {
+				if (!controller.signal.aborted) setMembersLoading(false);
+			});
+		return () => controller.abort();
+	}, []);
+	const set = (key) => (event) =>
+		setForm((value) => ({ ...value, [key]: event.target.value }));
 	const submit = async (event) => {
 		event.preventDefault();
 		if (busy) return;
@@ -35,7 +64,9 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 			return;
 		}
 		if (!form.name.trim() || !/^[A-Z][A-Z0-9]{1,5}$/.test(form.key)) {
-			setError("Введите название и ключ: 2–6 латинских букв или цифр, начиная с буквы.");
+			setError(
+				"Введите название и ключ: 2–6 латинских букв или цифр, начиная с буквы.",
+			);
 			return;
 		}
 		setBusy(true);
@@ -47,6 +78,7 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 				setStage("Сохраняем проект…");
 				project = await createRecord("Project", {
 					...form,
+					owner_id: form.owner_id || null,
 					name: form.name.trim(),
 					status: "active",
 					progress: 0,
@@ -63,7 +95,9 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 					status: "planning",
 					goal: "",
 					start_date: new Date().toISOString().slice(0, 10),
-					end_date: new Date(Date.now() + 12096e5).toISOString().slice(0, 10),
+					end_date: new Date(Date.now() + 12096e5)
+						.toISOString()
+						.slice(0, 10),
 				});
 			}
 			setComplete(true);
@@ -80,12 +114,17 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 	};
 	if (busy)
 		return (
-			<section className="app-project-progress" aria-live="polite" aria-busy="true">
+			<section
+				className="app-project-progress"
+				aria-live="polite"
+				aria-busy="true"
+			>
 				<span className="app-progress-spinner" aria-hidden="true" />
 				<h3>Подождите, создаём проект</h3>
 				<p>{stage}</p>
 				<p className="text-sm text-muted-foreground">
-					Настраиваем «{form.name}». Не закрывайте это окно до завершения.
+					Настраиваем «{form.name}». Не закрывайте это окно до
+					завершения.
 				</p>
 			</section>
 		);
@@ -104,17 +143,26 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 						? "Проект и первый спринт готовы. Можно планировать задачи."
 						: "Проект готов. Можно добавлять задачи на доску."}
 				</p>
-				<ActionButton onClick={() => onCreated(created)}>Открыть проект</ActionButton>
+				<ActionButton onClick={() => onCreated(created)}>
+					Открыть проект
+				</ActionButton>
 			</section>
 		);
 	return (
 		<form onSubmit={submit} className="grid gap-6">
-			<ol className="flex flex-wrap gap-3 text-sm" aria-label="Этапы создания">
+			<ol
+				className="flex flex-wrap gap-3 text-sm"
+				aria-label="Этапы создания"
+			>
 				{steps.map((label, index) => (
 					<li
 						key={label}
 						aria-current={index === step ? "step" : undefined}
-						className={index === step ? "font-semibold" : "text-muted-foreground"}
+						className={
+							index === step
+								? "font-semibold"
+								: "text-muted-foreground"
+						}
 					>
 						{index + 1}. {label}
 					</li>
@@ -141,7 +189,9 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 			)}
 			{step === 1 && (
 				<fieldset className="grid gap-3">
-					<legend className="mb-4 text-lg font-semibold">Как организовать работу?</legend>
+					<legend className="mb-4 text-lg font-semibold">
+						Как организовать работу?
+					</legend>
 					{[
 						{
 							value: "kanban",
@@ -159,7 +209,10 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 							hint: "Последовательные этапы: требования, разработка, тестирование и выпуск.",
 						},
 					].map((method) => (
-						<label className="app-project-choice" key={method.value}>
+						<label
+							className="app-project-choice"
+							key={method.value}
+						>
 							<input
 								type="radio"
 								name="methodology"
@@ -178,10 +231,20 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 				</fieldset>
 			)}
 			{step === 2 && (
-				<fieldset className="grid gap-4 sm:grid-cols-2" disabled={Boolean(created)}>
-					<legend className="mb-4 text-lg font-semibold">Дайте проекту имя</legend>
+				<fieldset
+					className="grid gap-4 sm:grid-cols-2"
+					disabled={Boolean(created)}
+				>
+					<legend className="mb-4 text-lg font-semibold">
+						Дайте проекту имя
+					</legend>
 					<Field label="Название" required className="sm:col-span-2">
-						<TextInput autoFocus required value={form.name} onChange={set("name")} />
+						<TextInput
+							autoFocus
+							required
+							value={form.name}
+							onChange={set("name")}
+						/>
 					</Field>
 					<Field
 						label="Ключ проекта"
@@ -194,12 +257,39 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 							maxLength={6}
 							value={form.key}
 							onChange={(event) =>
-								setForm({ ...form, key: event.target.value.toUpperCase() })
+								setForm({
+									...form,
+									key: event.target.value.toUpperCase(),
+								})
 							}
 						/>
 					</Field>
-					<Field label="Владелец">
-						<TextInput value={form.owner_name} onChange={set("owner_name")} />
+					<Field
+						label="Владелец"
+						hint={
+							membersLoading
+								? "Загружаем участников…"
+								: "Участник текущего рабочего пространства. Можно назначить позднее."
+						}
+					>
+						<SelectInput
+							value={form.owner_id}
+							onChange={set("owner_id")}
+							disabled={membersLoading || Boolean(membersError)}
+							options={[
+								{ value: "", label: "Без владельца" },
+								...members.map((member) => ({
+									value: member.id,
+									label: `${member.name}${member.email ? ` · ${member.email}` : ""}`,
+								})),
+							]}
+						/>
+						{membersError && (
+							<p role="alert" className="gdf-error-text text-sm">
+								{membersError}. Можно создать проект без
+								владельца.
+							</p>
+						)}
 					</Field>
 					<Field label="Целевая дата">
 						<TextInput
@@ -216,7 +306,10 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 						/>
 					</Field>
 					<Field label="Описание" className="sm:col-span-2">
-						<TextArea value={form.description} onChange={set("description")} />
+						<TextArea
+							value={form.description}
+							onChange={set("description")}
+						/>
 					</Field>
 				</fieldset>
 			)}
@@ -227,19 +320,28 @@ export default function ProjectDialog({ onOpenChange, onCreated, onBusyChange })
 			)}
 			<div className="flex flex-wrap justify-end gap-2">
 				{created ? (
-					<ActionButton variant="outline" onClick={() => onCreated(created)}>
+					<ActionButton
+						variant="outline"
+						onClick={() => onCreated(created)}
+					>
 						Открыть проект
 					</ActionButton>
 				) : (
 					<ActionButton
 						variant="outline"
-						onClick={() => (step ? setStep(step - 1) : onOpenChange(false))}
+						onClick={() =>
+							step ? setStep(step - 1) : onOpenChange(false)
+						}
 					>
 						{step ? "Назад" : "Отмена"}
 					</ActionButton>
 				)}
 				<ActionButton type="submit">
-					{created ? "Повторить настройку" : step === 2 ? "Создать проект" : "Продолжить"}
+					{created
+						? "Повторить настройку"
+						: step === 2
+							? "Создать проект"
+							: "Продолжить"}
 				</ActionButton>
 			</div>
 		</form>

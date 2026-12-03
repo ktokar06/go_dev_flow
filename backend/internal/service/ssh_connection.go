@@ -17,6 +17,7 @@ func connectSSH(ctx context.Context, conn net.Conn, address string, config *ssh.
 
 		return nil, nil, err
 	}
+
 	sshConn, channels, requests, err := ssh.NewClientConn(conn, address, config)
 
 	if err != nil {

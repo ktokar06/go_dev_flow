@@ -4,7 +4,7 @@ import RunDialog from "components/testing/RunDialog";
 import { useCollection } from "hooks/useCollection";
 
 export const Route = createFileRoute("/_authed/testing_/runs/new")({
-	head: () => ({ meta: [{ title: "Новый прогон — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новый прогон - GoDevFlow" }] }),
 	component: NewRun,
 });
 function NewRun() {

@@ -39,7 +39,11 @@ export function useCollection(
 			const res = id
 				? await entity.get(id, { signal: next.signal })
 				: filterRef.current
-					? await entity.filter(filterRef.current, { sort, limit, signal: next.signal })
+					? await entity.filter(filterRef.current, {
+							sort,
+							limit,
+							signal: next.signal,
+						})
 					: await entity.list(sort, limit, { signal: next.signal });
 			if (request === generation.current) {
 				setItems(id ? (res ? [res] : []) : asItems(res));
@@ -68,7 +72,9 @@ export function useCollection(
 			if (!document.hidden) void reload().catch(() => undefined);
 		};
 		const interval =
-			enabled && refreshInterval ? window.setInterval(refresh, refreshInterval) : null;
+			enabled && refreshInterval
+				? window.setInterval(refresh, refreshInterval)
+				: null;
 		if (refreshInterval) window.addEventListener("focus", refresh);
 		return () => {
 			requestGeneration.current++;

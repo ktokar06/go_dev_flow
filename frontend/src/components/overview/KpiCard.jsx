@@ -7,18 +7,32 @@ const TONES = {
 	risk: "text-[var(--risk)]",
 };
 
-export default function KpiCard({ label, value, hint, trend, tone = "neutral", onClick }) {
+export default function KpiCard({
+	label,
+	value,
+	hint,
+	trend,
+	tone = "neutral",
+	onClick,
+}) {
 	const Wrapper = onClick ? "button" : "div";
 
 	return (
 		<div className="py-4 pr-6">
 			<Wrapper
-				{...(onClick ? { type: "button", onClick, "aria-haspopup": "dialog" } : {})}
-				className={cn("overview-metric block w-full text-left", onClick && "group")}
+				{...(onClick
+					? { type: "button", onClick, "aria-haspopup": "dialog" }
+					: {})}
+				className={cn(
+					"overview-metric block w-full text-left",
+					onClick && "group",
+				)}
 				title={hint}
 			>
 				<span className="flex items-start justify-between gap-2">
-					<span className="text-sm text-muted-foreground">{label}</span>
+					<span className="text-sm text-muted-foreground">
+						{label}
+					</span>
 				</span>
 				<span className="mt-3 flex flex-wrap items-end gap-2">
 					<span
@@ -30,7 +44,12 @@ export default function KpiCard({ label, value, hint, trend, tone = "neutral", o
 						{value}
 					</span>
 					{trend && (
-						<span className={cn(TONES[tone] || TONES.neutral, "mb-1 text-xs")}>
+						<span
+							className={cn(
+								TONES[tone] || TONES.neutral,
+								"mb-1 text-xs",
+							)}
+						>
 							{trend}
 						</span>
 					)}

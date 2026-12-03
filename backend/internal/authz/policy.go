@@ -21,6 +21,7 @@ func New(roles []Role, permissions []Permission) *Policy {
 		if policy.permissions[permission.Role] == nil {
 			policy.permissions[permission.Role] = map[string]bool{}
 		}
+
 		policy.permissions[permission.Role][permission.Permission] = true
 	}
 
@@ -31,6 +32,7 @@ func (p *Policy) Stream(role string) (string, bool) {
 	if !p.KnownRole(role) {
 		return "", true
 	}
+
 	stream, ok := p.streams[role]
 
 	return stream, ok
@@ -40,6 +42,7 @@ func (p *Policy) Allows(role, permission string) bool {
 	if !p.KnownRole(role) {
 		return false
 	}
+
 	allowed := p.permissions[role]
 
 	return allowed["*"] || allowed[permission]
@@ -51,6 +54,7 @@ func (p *Policy) KnownRole(role string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -60,6 +64,7 @@ func (p *Policy) KnownStream(stream string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 

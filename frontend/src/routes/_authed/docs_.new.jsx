@@ -6,7 +6,7 @@ import { useCollection } from "hooks/useCollection";
 import { useAuth } from "lib/AuthContext";
 
 export const Route = createFileRoute("/_authed/docs_/new")({
-	head: () => ({ meta: [{ title: "Новый документ — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новый документ - GoDevFlow" }] }),
 	component: NewDocPage,
 });
 
@@ -25,7 +25,10 @@ function NewDocPage() {
 				onCreated={(created) => {
 					toast.success("Документ создан");
 					if (created?.id)
-						navigate({ to: "/docs/$docId", params: { docId: created.id } });
+						navigate({
+							to: "/docs/$docId",
+							params: { docId: created.id },
+						});
 					else navigate({ to: "/docs" });
 				}}
 			/>

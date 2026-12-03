@@ -36,12 +36,14 @@ func (s *Local) SavePart(ctx context.Context, file multipart.File, header *multi
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+
 	id := uuid.NewString()
 	extension := strings.ToLower(filepath.Ext(filepath.Base(header.Filename)))
 
 	if !allowedExtensions[extension] {
 		return nil, errors.New("unsupported file extension")
 	}
+
 	fileURI := id + extension
 	path := filepath.Join(s.Root, fileURI)
 	target, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
@@ -49,6 +51,7 @@ func (s *Local) SavePart(ctx context.Context, file multipart.File, header *multi
 	if err != nil {
 		return nil, err
 	}
+
 	saved := false
 	defer func() {
 		if !saved {
@@ -80,6 +83,7 @@ func (s *Local) SavePart(ctx context.Context, file multipart.File, header *multi
 	if err := target.Close(); err != nil {
 		return nil, err
 	}
+
 	saved = true
 
 	return map[string]any{"file_uri": fileURI, "name": filepath.Base(header.Filename), "size": size, "mime": header.Header.Get("Content-Type")}, nil

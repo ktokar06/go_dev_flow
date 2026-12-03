@@ -12,7 +12,7 @@ import { useAuth } from "lib/AuthContext";
 import { hasPermission } from "lib/roles";
 
 export const Route = createFileRoute("/_authed/projects/")({
-	head: () => ({ meta: [{ title: "Проекты — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Проекты - GoDevFlow" }] }),
 	component: ProjectsPage,
 });
 
@@ -21,7 +21,9 @@ function ProjectsPage() {
 	const { user } = useAuth();
 	const canCreate = hasPermission(user, "manage_projects");
 	const [sort, setSort] = useState("progress_desc");
-	const { items: allProjects, loading } = useCollection("Project", { sort: "-created_date" });
+	const { items: allProjects, loading } = useCollection("Project", {
+		sort: "-created_date",
+	});
 	const { items: tasks } = useCollection("Task", { sort: "-created_date" });
 	const roleStream = useRoleStream();
 	const projects = useMemo(() => {
@@ -40,13 +42,19 @@ function ProjectsPage() {
 			return list.sort((a, b) => (a.progress ?? 0) - (b.progress ?? 0));
 		if (sort === "recent")
 			return list.sort(
-				(a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0),
+				(a, b) =>
+					new Date(b.created_date || 0) -
+					new Date(a.created_date || 0),
 			);
 		return list.sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0));
 	}, [projects, sort]);
 
-	const active = projects.filter((project) => project.status === "active").length;
-	const risk = projects.filter((project) => project.status === "at_risk").length;
+	const active = projects.filter(
+		(project) => project.status === "active",
+	).length;
+	const risk = projects.filter(
+		(project) => project.status === "at_risk",
+	).length;
 
 	return (
 		<div className="space-y-5">
@@ -56,7 +64,9 @@ function ProjectsPage() {
 				description="Все продукты компании, их готовность и путь до Production."
 			>
 				{canCreate && (
-					<ActionButton onClick={() => navigate({ to: "/projects/new" })}>
+					<ActionButton
+						onClick={() => navigate({ to: "/projects/new" })}
+					>
 						<Plus className="h-3.5 w-3.5" />
 						Новый проект
 					</ActionButton>
@@ -71,7 +81,9 @@ function ProjectsPage() {
 				/>
 				<span className="chip-idle">Всего: {projects.length}</span>
 				<span className="chip-ok">В работе: {active}</span>
-				{risk > 0 && <span className="chip-warn">Под риском: {risk}</span>}
+				{risk > 0 && (
+					<span className="chip-warn">Под риском: {risk}</span>
+				)}
 				<select
 					value={sort}
 					onChange={(event) => setSort(event.target.value)}
@@ -87,7 +99,10 @@ function ProjectsPage() {
 			{loading ? (
 				<div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 					{[0, 1, 2].map((key) => (
-						<div key={key} className="h-44 animate-pulse rounded-2xl bg-muted/60" />
+						<div
+							key={key}
+							className="h-44 animate-pulse rounded-2xl bg-muted/60"
+						/>
 					))}
 				</div>
 			) : projects.length === 0 ? (

@@ -9,7 +9,7 @@ import { Input } from "components/common/FormFields";
 import WorkspaceMembers from "components/workspaces/WorkspaceMembers";
 
 export const Route = createFileRoute("/_authed/workspaces")({
-	head: () => ({ meta: [{ title: "Рабочие пространства — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Рабочие пространства - GoDevFlow" }] }),
 	component: WorkspacesPage,
 });
 
@@ -54,8 +54,8 @@ function WorkspacesPage() {
 			<header>
 				<h1 className="text-2xl font-semibold">Рабочие пространства</h1>
 				<p className="mt-2 text-sm text-muted-foreground">
-					Личные проекты и компании в одном аккаунте. Данные и права разделены по
-					пространствам.
+					Личные проекты и компании в одном аккаунте. Данные и права
+					разделены по пространствам.
 				</p>
 			</header>
 			{error && (
@@ -65,7 +65,8 @@ function WorkspacesPage() {
 			)}
 			<section className="space-y-2" aria-label="Ваши пространства">
 				{user?.workspaces?.map((item) => {
-					const Icon = item.type === "personal" ? UserRound : Building2;
+					const Icon =
+						item.type === "personal" ? UserRound : Building2;
 					return (
 						<div
 							key={item.id}
@@ -81,7 +82,9 @@ function WorkspacesPage() {
 									{item.name}
 								</h2>
 								<p className="text-xs text-muted-foreground">
-									{item.type === "personal" ? "Личное пространство" : "Компания"}{" "}
+									{item.type === "personal"
+										? "Личное пространство"
+										: "Компания"}{" "}
 									·{" "}
 									{
 										{
@@ -94,7 +97,10 @@ function WorkspacesPage() {
 							</div>
 							{item.id === workspace?.id ? (
 								<span className="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--ds-link)]">
-									<Check aria-hidden="true" className="h-4 w-4" />
+									<Check
+										aria-hidden="true"
+										className="h-4 w-4"
+									/>
 									Текущее
 								</span>
 							) : (
@@ -120,11 +126,15 @@ function WorkspacesPage() {
 				})}
 				{!user?.workspaces?.length && (
 					<p className="p-4 text-sm">
-						Создайте пространство или примите приглашение от компании.
+						Создайте пространство или примите приглашение от
+						компании.
 					</p>
 				)}
 			</section>
-			<details className="workspace-create" open={!user?.workspaces?.length || undefined}>
+			<details
+				className="workspace-create"
+				open={!user?.workspaces?.length || undefined}
+			>
 				<summary className="cursor-pointer py-3 text-sm font-medium">
 					<Plus aria-hidden="true" className="mr-2 inline h-4 w-4" />
 					Создать пространство
@@ -137,12 +147,14 @@ function WorkspacesPage() {
 								aria-label="Тип нового пространства"
 								className="h-10 rounded border border-border bg-background px-3 text-sm"
 								value={type}
-								onChange={(event) => setType(event.target.value)}
+								onChange={(event) =>
+									setType(event.target.value)
+								}
 							>
 								<option value="company">Компания</option>
-								{!user?.workspaces?.some((item) => item.type === "personal") && (
-									<option value="personal">Для себя</option>
-								)}
+								{!user?.workspaces?.some(
+									(item) => item.type === "personal",
+								) && <option value="personal">Для себя</option>}
 							</select>
 						</label>
 						<label className="grid min-w-0 flex-1 basis-60 gap-2 text-sm">
@@ -153,7 +165,9 @@ function WorkspacesPage() {
 								required
 								maxLength={120}
 								value={name}
-								onChange={(event) => setName(event.target.value)}
+								onChange={(event) =>
+									setName(event.target.value)
+								}
 								placeholder="Название пространства"
 							/>
 						</label>
@@ -165,7 +179,9 @@ function WorkspacesPage() {
 			</details>
 			{workspace && manager && (
 				<form onSubmit={save} className="panel space-y-3 p-4">
-					<h2 className="font-semibold">Настройки выбранного пространства</h2>
+					<h2 className="font-semibold">
+						Настройки выбранного пространства
+					</h2>
 					<label htmlFor="workspace-name" className="block text-sm">
 						Название
 					</label>
@@ -183,7 +199,13 @@ function WorkspacesPage() {
 					</div>
 				</form>
 			)}
-			{workspace && <WorkspaceMembers key={workspace.id} workspace={workspace} user={user} />}
+			{workspace && (
+				<WorkspaceMembers
+					key={workspace.id}
+					workspace={workspace}
+					user={user}
+				/>
+			)}
 		</div>
 	);
 }

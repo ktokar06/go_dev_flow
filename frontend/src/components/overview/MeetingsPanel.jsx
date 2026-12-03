@@ -8,14 +8,24 @@ import MeetingDetail from "components/calendar/MeetingDetail";
 import Section from "components/common/Section";
 import { DataBoundary } from "components/common/States";
 
-export default function MeetingsPanel({ meetings, loading, error, onRetry, today, index }) {
+export default function MeetingsPanel({
+	meetings,
+	loading,
+	error,
+	onRetry,
+	today,
+	index,
+}) {
 	const navigate = useNavigate();
 	const [selected, setSelected] = useState(null);
 	const [meeting, setMeeting] = useState(null);
 	const day = selected || today;
 	const dayKey = day ? format(day, "yyyy-MM-dd") : null;
 	const newMeeting = () =>
-		navigate({ to: "/calendar/new", search: { date: dayKey || undefined } });
+		navigate({
+			to: "/calendar/new",
+			search: { date: dayKey || undefined },
+		});
 	const isToday = today && dayKey === format(today, "yyyy-MM-dd");
 	const dayMeetings = meetings
 		.filter((item) => item.date === dayKey)
@@ -25,7 +35,6 @@ export default function MeetingsPanel({ meetings, loading, error, onRetry, today
 	return (
 		<Section
 			index={index}
-			eyebrow="Коммуникация"
 			title="Календарь и встречи"
 			action={
 				<button
@@ -68,7 +77,10 @@ export default function MeetingsPanel({ meetings, loading, error, onRetry, today
 							</p>
 						}
 					>
-						<AgendaList meetings={dayMeetings} onSelect={setMeeting} />
+						<AgendaList
+							meetings={dayMeetings}
+							onSelect={setMeeting}
+						/>
 					</DataBoundary>
 				</div>
 			</div>

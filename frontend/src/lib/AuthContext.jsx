@@ -1,5 +1,16 @@
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from "react";
-import { getSession, subscribeSession, loadSession, setSession } from "lib/session-store";
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useMemo,
+	useSyncExternalStore,
+} from "react";
+import {
+	getSession,
+	subscribeSession,
+	loadSession,
+	setSession,
+} from "lib/session-store";
 import { auth } from "api/auth";
 import { clearToken } from "lib/auth-store";
 import { setWorkspaceId } from "lib/workspace-store";
@@ -13,7 +24,7 @@ export function AuthProvider({ children }) {
 	}, []);
 	useEffect(() => {
 		const changed = (event) => {
-			if (event.key === "godevflow_token") {
+			if (event.key === "godevflow_session_changed") {
 				setWorkspaceId(null);
 				window.location.reload();
 			}
@@ -48,7 +59,9 @@ export function AuthProvider({ children }) {
 		[session],
 	);
 
-	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+	return (
+		<AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+	);
 }
 
 export function useAuth() {

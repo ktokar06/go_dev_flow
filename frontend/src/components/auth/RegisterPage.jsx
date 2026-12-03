@@ -32,7 +32,8 @@ export function RegisterPage() {
 				full_name: fullName,
 				invite_token: inviteToken,
 				workspace_type: workspaceType,
-				company_name: workspaceType === "company" ? companyName : undefined,
+				company_name:
+					workspaceType === "company" ? companyName : undefined,
 			});
 			setUser(user);
 			navigate({ to: "/dashboard" });
@@ -70,19 +71,19 @@ export function RegisterPage() {
 						<legend className="text-sm font-medium">
 							Как будете использовать GoDevFlow?
 						</legend>
-						<div className="flex flex-wrap gap-x-7 gap-y-2 py-2">
+						<div className="flex flex-wrap items-center gap-x-8 gap-y-1">
 							{[
 								["personal", "Для себя"],
 								["company", "Для компании"],
 							].map(([value, label]) => (
 								<label
 									key={value}
-									className={`flex min-h-9 cursor-pointer items-center gap-2.5 text-sm ${workspaceType === value ? "font-semibold text-[#2458c6]" : "text-muted-foreground"}`}
+									className={`inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium ${workspaceType === value ? "text-black" : "text-neutral-700"}`}
 								>
 									<input
 										type="radio"
 										name="workspace_type"
-										className="h-4 w-4 accent-[#2458c6]"
+										className="h-4 w-4 shrink-0 accent-black"
 										value={value}
 										checked={workspaceType === value}
 										onChange={() => setWorkspaceType(value)}
@@ -108,7 +109,9 @@ export function RegisterPage() {
 							required
 							maxLength={120}
 							value={companyName}
-							onChange={(event) => setCompanyName(event.target.value)}
+							onChange={(event) =>
+								setCompanyName(event.target.value)
+							}
 							placeholder="Название вашей команды или компании"
 						/>
 					</div>
@@ -158,7 +161,11 @@ export function RegisterPage() {
 						<button
 							type="button"
 							onClick={() => setShowPassword((value) => !value)}
-							aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+							aria-label={
+								showPassword
+									? "Скрыть пароль"
+									: "Показать пароль"
+							}
 							className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
 						>
 							{showPassword ? (
@@ -175,7 +182,11 @@ export function RegisterPage() {
 					</p>
 				)}
 				{error && <p className="text-sm text-destructive">{error}</p>}
-				<Button type="submit" className="h-11 w-full font-medium" disabled={loading}>
+				<Button
+					type="submit"
+					className="h-11 w-full font-medium"
+					disabled={loading}
+				>
 					{loading ? "Создаём…" : "Создать аккаунт"}
 				</Button>
 			</form>

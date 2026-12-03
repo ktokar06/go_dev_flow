@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "lib/AuthContext";
 import { STREAM } from "lib/labels";
+import { availableStreams } from "lib/roles";
 
 export const ROLE_STREAM = {
 	frontend: "frontend",
@@ -12,7 +13,8 @@ export const ROLE_STREAM = {
 
 export function useRoleStream() {
 	const { user } = useAuth();
-	const own = ROLE_STREAM[user?.role] || null;
+	const streams = availableStreams(user);
+	const own = streams.length === 1 ? streams[0] : null;
 	const [stream, setStream] = useState(own);
 	useEffect(() => setStream(own), [own]);
 	return {

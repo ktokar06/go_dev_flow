@@ -8,7 +8,9 @@ import { useAuth } from "lib/AuthContext";
 import { workspacesApi } from "api/workspaces";
 
 export const Route = createFileRoute("/invite_/$token")({
-	head: () => ({ meta: [{ title: "Приглашение в пространство — GoDevFlow" }] }),
+	head: () => ({
+		meta: [{ title: "Приглашение в пространство - GoDevFlow" }],
+	}),
 	component: InvitePage,
 });
 
@@ -36,19 +38,26 @@ function InvitePage() {
 			active = false;
 		};
 	}, [token]);
-	const expired = invite && new Date(invite.expires_at).getTime() < Date.now();
+	const expired =
+		invite && new Date(invite.expires_at).getTime() < Date.now();
 
 	const emailMatches =
-		!invite?.email || invite.email.toLowerCase() === user?.email?.toLowerCase();
+		!invite?.email ||
+		invite.email.toLowerCase() === user?.email?.toLowerCase();
 	const accept = async () => {
 		if (!isAuthenticated || !user || !invite || expired) return;
 		if (!emailMatches) {
-			setError(`Приглашение предназначено для ${invite.email}. Войдите под этим email.`);
+			setError(
+				`Приглашение предназначено для ${invite.email}. Войдите под этим email.`,
+			);
 			return;
 		}
 		setBusy(true);
 		try {
-			await api.fetch("/api/workspace-invites/accept", { method: "POST", body: { token } });
+			await api.fetch("/api/workspace-invites/accept", {
+				method: "POST",
+				body: { token },
+			});
 			await workspacesApi.select(invite.workspace_id);
 		} catch (reason) {
 			setError(reason?.message || "Не удалось принять приглашение.");
@@ -82,11 +91,16 @@ function InvitePage() {
 		<main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
 			<section className="panel w-full max-w-md space-y-4 p-6 text-center">
 				<Mail className="mx-auto h-6 w-6" />
-				<p className="text-sm text-muted-foreground">Приглашение в рабочее пространство</p>
-				<h1 className="text-2xl font-semibold">{invite.workspace_name}</h1>
+				<p className="text-sm text-muted-foreground">
+					Приглашение в рабочее пространство
+				</p>
+				<h1 className="text-2xl font-semibold">
+					{invite.workspace_name}
+				</h1>
 				<p className="text-sm">
-					Роль: {invite.role === "admin" ? "Администратор" : "Участник"}. Приглашение для{" "}
-					{invite.email}.
+					Роль:{" "}
+					{invite.role === "admin" ? "Администратор" : "Участник"}.
+					Приглашение для {invite.email}.
 				</p>
 				{error && (
 					<p role="alert" className="text-sm text-destructive">

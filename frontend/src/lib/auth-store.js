@@ -1,26 +1,28 @@
-const TOKEN_KEY = "godevflow_token";
+let csrfToken = "";
 
-const isBrowser = typeof window !== "undefined";
+try {
+	window.localStorage.removeItem("godevflow_token");
+} catch {}
 
-export function getToken() {
-	if (!isBrowser) return null;
-	try {
-		return window.localStorage.getItem(TOKEN_KEY);
-	} catch {
-		return null;
-	}
-}
+export const getCSRFToken = () => csrfToken;
 
-export function setToken(token) {
-	if (!isBrowser) return;
-	try {
-		if (token) window.localStorage.setItem(TOKEN_KEY, token);
-		else window.localStorage.removeItem(TOKEN_KEY);
-	} catch {
-		return;
-	}
+export function setCSRFToken(value) {
+	csrfToken = value || "";
 }
 
 export function clearToken() {
-	setToken(null);
+	csrfToken = "";
+
+	try {
+		window.localStorage.removeItem("godevflow_token");
+	} catch {}
+}
+
+export function notifySessionChanged() {
+	try {
+		window.localStorage.setItem(
+			"godevflow_session_changed",
+			String(Date.now()),
+		);
+	} catch {}
 }

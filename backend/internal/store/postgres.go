@@ -45,12 +45,14 @@ func recordKey(entity, id string, offset int) (string, []any, error) {
 	if len(values) != len(keys) {
 		return "", nil, ErrInvalidRecord
 	}
+
 	parts, args := []string{}, []any{}
 
 	for i, key := range keys {
 		if _, err := uuid.Parse(values[i]); err != nil {
 			return "", nil, ErrInvalidRecord
 		}
+
 		parts = append(parts, fmt.Sprintf("%s=$%d", key, offset+i+1))
 		args = append(args, values[i])
 	}
@@ -62,7 +64,8 @@ var tables = map[string]string{
 	"projects": "projects", "team-members": "team_members", "meetings": "meetings", "tasks": "tasks",
 	"test-cases": "test_cases", "defects": "defects", "test-runs": "test_runs", "releases": "releases",
 	"documents": "documents", "integration-events": "integration_events",
-	"sprints": "sprints", "project-members": "project_members", "task-comments": "task_comments",
+	"document-comments": "document_comments",
+	"sprints":           "sprints", "project-members": "project_members", "task-comments": "task_comments",
 	"task-history": "task_history", "task-worklog": "task_worklog", "task-links": "task_links",
 	"defect-comments": "defect_comments", "test-case-comments": "test_case_comments", "defect-history": "defect_history", "release-comments": "release_comments",
 	"release-history": "release_history", "release-worklog": "release_worklog", "code-files": "code_files",
@@ -82,6 +85,7 @@ func NewPostgres(ctx context.Context, url string) (*Postgres, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	maxConnections := 20
 
 	if raw := os.Getenv("DB_MAX_OPEN_CONNS"); raw != "" {
@@ -91,8 +95,10 @@ func NewPostgres(ctx context.Context, url string) (*Postgres, error) {
 			closer.Close("database", pool)
 			return nil, errors.New("DB_MAX_OPEN_CONNS must be between 1 and 100")
 		}
+
 		maxConnections = value
 	}
+
 	pool.SetMaxOpenConns(maxConnections)
 	pool.SetMaxIdleConns(min(5, maxConnections))
 	pool.SetConnMaxIdleTime(5 * time.Minute)
@@ -139,6 +145,7 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 	if err != nil {
 		return nil, 0, err
 	}
+
 	columns, err := p.columns(ctx, name)
 
 	if err != nil {
@@ -156,22 +163,28 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 	if pageSize > 100000 {
 		pageSize = 100000
 	}
+
 	if page-1 > math.MaxInt/pageSize {
 		return nil, 0, ErrInvalidRecord
 	}
+
 	query := fmt.Sprintf("select row_to_json(row) from (select * from %s as record", name)
 	args := []any{}
 	where := []string{}
 	scope := map[string]string{}
+
 	for key, value := range filter {
 		if strings.HasPrefix(key, "__") {
 			scope[key] = value
 		}
 	}
+
 	condition, scopeArgs, err := recordScope(entity, scope, 0)
+
 	if err != nil {
 		return nil, 0, err
 	}
+
 	if condition != "" {
 		where = append(where, strings.TrimPrefix(condition, " and "))
 		args = append(args, scopeArgs...)
@@ -185,6 +198,7 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 		if !columns[key] || value == "" || value == "all" {
 			continue
 		}
+
 		args = append(args, value)
 		where = append(where, fmt.Sprintf("%s = $%d", pq.QuoteIdentifier(key), len(args)))
 	}
@@ -192,6 +206,7 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 	if len(where) > 0 {
 		query += " where " + strings.Join(where, " and ")
 	}
+
 	order := "created_date"
 	direction := "desc"
 
@@ -218,6 +233,7 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 			order = "id"
 		}
 	}
+
 	query += " order by " + pq.QuoteIdentifier(order) + " " + direction + " nulls last"
 
 	if columns["id"] && order != "id" {
@@ -225,6 +241,7 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 	} else if name == "project_members" {
 		query += ", project_id, member_id"
 	}
+
 	query += " limit $" + fmt.Sprint(len(args)+1) + " offset $" + fmt.Sprint(len(args)+2) + ") row"
 	args = append(args, pageSize, (page-1)*pageSize)
 	rows, err := p.Pool.QueryxContext(ctx, query, args...)
@@ -232,6 +249,7 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 	if err != nil {
 		return nil, 0, err
 	}
+
 	defer closer.Close("sql rows", rows)
 	result := []map[string]any{}
 
@@ -241,20 +259,25 @@ func (p *Postgres) ListPage(ctx context.Context, entity string, filter map[strin
 		if err := rows.Scan(&raw); err != nil {
 			return nil, 0, err
 		}
+
 		item := map[string]any{}
 
 		if err := json.Unmarshal(raw, &item); err != nil {
 			return nil, 0, err
 		}
+
 		recordIdentity(entity, item)
 		result = append(result, item)
 	}
+
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+
 	if err := rows.Close(); err != nil {
 		return nil, 0, err
 	}
+
 	var total int
 	countQuery := fmt.Sprintf("select count(*) from %s as record", name)
 
@@ -275,6 +298,7 @@ func (p *Postgres) Get(ctx context.Context, entity, id string, scopes ...map[str
 	if err != nil {
 		return nil, err
 	}
+
 	var raw []byte
 	where, args, err := recordKey(entity, id, 0)
 
@@ -283,17 +307,22 @@ func (p *Postgres) Get(ctx context.Context, entity, id string, scopes ...map[str
 	}
 
 	condition := ""
+
 	if len(scopes) > 0 {
 		var scopeArgs []any
 		condition, scopeArgs, err = recordScope(entity, scopes[0], len(args))
+
 		if err != nil {
 			return nil, err
 		}
+
 		args = append(args, scopeArgs...)
 	}
+
 	if err = p.Pool.GetContext(ctx, &raw, fmt.Sprintf("select row_to_json(record) from %s as record where %s%s", name, where, condition), args...); err != nil {
 		return nil, err
 	}
+
 	item := map[string]any{}
 	err = json.Unmarshal(raw, &item)
 	recordIdentity(entity, item)
@@ -312,6 +341,7 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 		id = uuid.NewString()
 		data["id"] = id
 	}
+
 	known, err := p.columns(ctx, name)
 
 	if err != nil {
@@ -333,6 +363,7 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 			delete(data, key)
 		}
 	}
+
 	for key, value := range data {
 		if text, ok := value.(string); ok && text == "" {
 			if create {
@@ -342,19 +373,26 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 			}
 		}
 	}
+
 	var executor interface {
 		GetContext(context.Context, any, string, ...any) error
 	} = p.Pool
 	var tx *sqlx.Tx
-	if len(scopes) > 0 && len(scopes[0]) > 0 {
+
+	if entity == "tasks" || (len(scopes) > 0 && len(scopes[0]) > 0) {
 		tx, err = p.Pool.BeginTxx(ctx, &sql.TxOptions{Isolation: sql.LevelSerializable})
+
 		if err != nil {
 			return nil, err
 		}
+
 		defer closer.Rollback("scoped record", tx.Rollback)
 		executor = tx
-		if err := validateCandidate(ctx, tx, entity, id, data, create, scopes[0]); err != nil {
-			return nil, err
+
+		if len(scopes) > 0 && len(scopes[0]) > 0 {
+			if err := validateCandidate(ctx, tx, entity, id, data, create, scopes[0]); err != nil {
+				return nil, err
+			}
 		}
 	}
 
@@ -387,6 +425,7 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 		}
 
 	}
+
 	var query string
 	var args []any
 
@@ -397,11 +436,13 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 		if len(columns) == 0 {
 			return nil, fmt.Errorf("empty record")
 		}
+
 		placeholders := make([]string, len(args))
 
 		for i := range args {
 			placeholders[i] = fmt.Sprintf("$%d", i+1)
 		}
+
 		query = fmt.Sprintf("insert into %s (%s) values (%s) returning row_to_json(%s)", name, strings.Join(columns, ","), strings.Join(placeholders, ","), name)
 	} else {
 		var columns []string
@@ -410,16 +451,19 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 		if len(columns) == 0 {
 			return nil, ErrInvalidRecord
 		}
+
 		sets := make([]string, len(columns))
 
 		for i, column := range columns {
 			sets[i] = fmt.Sprintf("%s=$%d", column, i+1)
 		}
+
 		where, keyArgs, err := recordKey(entity, id, len(args))
 
 		if err != nil {
 			return nil, err
 		}
+
 		args = append(args, keyArgs...)
 		condition := ""
 
@@ -430,21 +474,27 @@ func (p *Postgres) Save(ctx context.Context, entity, id string, data map[string]
 			if err != nil {
 				return nil, err
 			}
+
 			args = append(args, scopeArgs...)
 		}
+
 		query = fmt.Sprintf("update %s as record set %s where %s%s returning row_to_json(record)", name, strings.Join(sets, ","), where, condition)
 	}
+
 	var raw []byte
 
 	if err = executor.GetContext(ctx, &raw, query, args...); err != nil {
 		return nil, err
 	}
+
 	item := map[string]any{}
 
 	if err = json.Unmarshal(raw, &item); err != nil {
 		return nil, err
 	}
+
 	recordIdentity(entity, item)
+
 	if tx != nil {
 		if err := tx.Commit(); err != nil {
 			return nil, err
@@ -460,11 +510,13 @@ func (p *Postgres) Delete(ctx context.Context, entity, id string, scopes ...map[
 	if err != nil {
 		return err
 	}
+
 	where, args, err := recordKey(entity, id, 0)
 
 	if err != nil {
 		return err
 	}
+
 	condition := ""
 
 	if len(scopes) > 0 {
@@ -474,13 +526,16 @@ func (p *Postgres) Delete(ctx context.Context, entity, id string, scopes ...map[
 		if err != nil {
 			return err
 		}
+
 		args = append(args, scopeArgs...)
 	}
+
 	tag, err := p.Pool.ExecContext(ctx, fmt.Sprintf("delete from %s as record where %s%s", name, where, condition), args...)
 
 	if err != nil {
 		return err
 	}
+
 	count, err := tag.RowsAffected()
 
 	if err == nil && count == 0 {
@@ -498,6 +553,7 @@ func fields(data map[string]any) ([]string, []any) {
 		if !allowedColumn(key) || key == "id" && value == "" {
 			continue
 		}
+
 		columns = append(columns, pq.QuoteIdentifier(key))
 		args = append(args, value)
 	}
@@ -529,6 +585,7 @@ func (p *Postgres) columns(ctx context.Context, table string) (map[string]bool, 
 	if err != nil {
 		return nil, err
 	}
+
 	defer closer.Close("sql rows", rows)
 	known := map[string]bool{}
 
@@ -538,6 +595,7 @@ func (p *Postgres) columns(ctx context.Context, table string) (map[string]bool, 
 		if err := rows.Scan(&name); err != nil {
 			return nil, err
 		}
+
 		known[name] = true
 	}
 

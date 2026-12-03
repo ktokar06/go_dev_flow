@@ -120,6 +120,8 @@ func run() error {
 
 	if shared != nil {
 		h = middleware.SharedLimit(shared, h)
+	} else {
+		h = middleware.SharedLimit(limits.NewLocal(10000), h)
 	}
 
 	h = middleware.SecurityHeaders(h)
@@ -178,7 +180,9 @@ func value(key, fallback string) string {
 func cors(next http.Handler, origin string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", origin)
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Workspace-ID")
+		w.Header().Set("Access-Control-Allow-Credentials", "true")
+		w.Header().Add("Vary", "Origin")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Workspace-ID, X-CSRF-Token")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 
 		if r.Method == http.MethodOptions {

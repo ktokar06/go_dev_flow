@@ -1,16 +1,15 @@
-import { getToken } from "lib/auth-store";
+import { getCSRFToken } from "lib/auth-store";
 import { getWorkspaceId } from "lib/workspace-store";
 import { writableFields } from "api/entity-fields";
-import { DEVELOPMENT_MESSAGE, unavailableWrite } from "lib/feature-availability";
 
 export const API_BASE = process.env.REACT_APP_API_BASE_URL || "";
 export const API_PREFIX = "/api";
 
 export function sessionHeaders() {
-	const token = getToken();
+	const token = getCSRFToken();
 	const workspace = getWorkspaceId();
 	return {
-		...(token ? { Authorization: `Bearer ${token}` } : {}),
+		...(token ? { "X-CSRF-Token": token } : {}),
 		...(workspace ? { "X-Workspace-ID": workspace } : {}),
 	};
 }
@@ -62,12 +61,18 @@ function buildQuery(params = {}) {
 	return qs ? `?${qs}` : "";
 }
 
-export async function apiFetch(path, { method = "GET", body, headers, signal } = {}) {
+export async function apiFetch(
+	path,
+	{ method = "GET", body, headers, signal } = {},
+) {
 	const res = await fetch(`${API_BASE}${path}`, {
+		credentials: "include",
 		method,
 		headers: {
 			Accept: "application/json",
-			...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+			...(body !== undefined
+				? { "Content-Type": "application/json" }
+				: {}),
 			...sessionHeaders(),
 			...headers,
 		},
@@ -88,10 +93,15 @@ export async function apiFetch(path, { method = "GET", body, headers, signal } =
 	}
 
 	if (!res.ok) {
-		if (res.status === 401 && !path.startsWith("/api/auth/") && typeof window !== "undefined") {
+		if (
+			res.status === 401 &&
+			!path.startsWith("/api/auth/") &&
+			typeof window !== "undefined"
+		) {
 			window.dispatchEvent(new Event("godevflow-session-expired"));
 		}
-		const envelope = data && typeof data.error === "object" ? data.error : null;
+		const envelope =
+			data && typeof data.error === "object" ? data.error : null;
 		const message =
 			envelope?.message ||
 			data?.message ||
@@ -131,7 +141,10 @@ function makeEntity(entityName) {
 		async list(sort = "-created_date", limit = 300, { signal } = {}) {
 			return listAll({}, sort, limit, signal);
 		},
-		async filter(filter = {}, { sort = "-created_date", limit = 300, signal } = {}) {
+		async filter(
+			filter = {},
+			{ sort = "-created_date", limit = 300, signal } = {},
+		) {
 			return listAll(filter, sort, limit, signal);
 		},
 		async count(filter = {}) {
@@ -142,18 +155,21 @@ function makeEntity(entityName) {
 			return apiFetch(`${base}/${encodeURIComponent(id)}`, { signal });
 		},
 		create(data) {
-			if (unavailableWrite(entityName, "POST", data)) return Promise.reject(new ApiError(DEVELOPMENT_MESSAGE, { status: 501 }));
-			return apiFetch(base, { method: "POST", body: writableFields(entityName, data) });
+			return apiFetch(base, {
+				method: "POST",
+				body: writableFields(entityName, data),
+			});
 		},
 		update(id, data) {
-			if (unavailableWrite(entityName, "PATCH", data)) return Promise.reject(new ApiError(DEVELOPMENT_MESSAGE, { status: 501 }));
 			return apiFetch(`${base}/${encodeURIComponent(id)}`, {
 				method: "PATCH",
 				body: writableFields(entityName, data),
 			});
 		},
 		delete(id) {
-			return apiFetch(`${base}/${encodeURIComponent(id)}`, { method: "DELETE" });
+			return apiFetch(`${base}/${encodeURIComponent(id)}`, {
+				method: "DELETE",
+			});
 		},
 	};
 }

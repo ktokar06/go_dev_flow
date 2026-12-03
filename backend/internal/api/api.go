@@ -17,13 +17,13 @@ import (
 	"net/mail"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
 	"godevflow/backend/internal/authz"
 	"godevflow/backend/internal/dto"
-	"godevflow/backend/internal/jobs"
 	"godevflow/backend/internal/limits"
 	"godevflow/backend/internal/middleware"
 	"godevflow/backend/internal/repository"
@@ -40,16 +40,17 @@ import (
 )
 
 type API struct {
-	postgres     *store.Postgres
-	jwtSecret    string
-	files        *storage.Local
-	vmService    *service.VirtualMachineService
-	invitations  *usecase.Invitations
-	loginGuard   *LoginGuard
-	corsOrigin   string
-	sharedLimits *limits.Redis
-	policy       *authz.Policy
-	workspace    *store.Workspace
+	postgres        *store.Postgres
+	jwtSecret       string
+	files           *storage.Local
+	vmService       *service.VirtualMachineService
+	invitations     *usecase.Invitations
+	loginGuard      *LoginGuard
+	corsOrigin      string
+	sharedLimits    *limits.Redis
+	operationLimits limits.Limiter
+	policy          *authz.Policy
+	workspace       *store.Workspace
 }
 
 func (a *API) audit(ctx context.Context, claims jwt.MapClaims, action, entity, entityID string) {
@@ -59,10 +60,17 @@ func (a *API) audit(ctx context.Context, claims jwt.MapClaims, action, entity, e
 func New(postgres *store.Postgres, jwtSecret string, files *storage.Local, corsOrigin string, policy *authz.Policy, shared ...*limits.Redis) http.Handler {
 	api := &API{postgres: postgres, jwtSecret: jwtSecret, files: files, invitations: usecase.NewInvitations(postgres), loginGuard: NewLoginGuard(), policy: policy, vmService: service.NewVirtualMachineService(repository.NewVirtualMachineRepository(postgres), service.SSHCommandRunner{})}
 	api.corsOrigin = corsOrigin
+	api.operationLimits = limits.NewLocal(10000)
+
 	if len(shared) > 0 {
 		api.sharedLimits = shared[0]
+
+		if shared[0] != nil {
+			api.operationLimits = shared[0]
+		}
 	}
-	return api.workspaceRouter(api.router())
+
+	return api.csrfProtected(api.workspaceRouter(api.router()))
 }
 
 func (api *API) router() http.Handler {
@@ -77,6 +85,7 @@ func (api *API) router() http.Handler {
 				if !c.Writer.Written() {
 					writeError(c.Writer, statusInternalServerError, "internal server error")
 				}
+
 				c.Abort()
 			}
 		}()
@@ -94,7 +103,7 @@ func (api *API) router() http.Handler {
 				current = scoped
 			}
 
-			hlocalandler(current, w, r)
+			handler(current, w, r)
 		})))
 	}
 	routes.Any("/auth/*path", wrap(func(api *API, w http.ResponseWriter, r *http.Request) {
@@ -108,12 +117,13 @@ func (api *API) router() http.Handler {
 			api.auth(w, r)
 			return
 		}
+
 		limitedAuth.ServeHTTP(w, r)
 	}))
 	routes.Any("/profiles/*path", wrap((*API).profile))
-	routes.Any("/jobs", wrap((*API).backgroundJobs))
-	routes.Any("/jobs/metrics", wrap((*API).jobMetrics))
-	routes.Any("/jobs/:id", wrap((*API).backgroundJobs))
+	routes.Any("/features", wrap((*API).featureAvailability))
+	routes.Any("/database/schema", wrap((*API).databaseSchema))
+	routes.Any("/database/query", wrap((*API).databaseQuery))
 	routes.Any("/me/*path", wrap((*API).selfService))
 	routes.Any("/notifications", wrap((*API).notifications))
 	routes.Any("/notifications/*path", wrap((*API).notifications))
@@ -121,6 +131,10 @@ func (api *API) router() http.Handler {
 	routes.Any("/virtual-machines/:id", wrap((*API).virtualMachines))
 	routes.Any("/virtual-machines/:id/:action", wrap((*API).virtualMachineAction))
 	routes.Any("/releases", wrap((*API).entity))
+	routes.Any("/projects/:id/repositories", wrap((*API).addRepository))
+	routes.Any("/projects/:id/time-report", wrap((*API).projectTimeReport))
+	routes.Any("/projects", wrap((*API).entity))
+	routes.Any("/projects/:id", wrap((*API).entity))
 	routes.Any("/releases/:id", wrap((*API).entity))
 	routes.Any("/releases/:id/:action", wrap((*API).releaseAction))
 	routes.Any("/files", wrap((*API).upload))
@@ -148,6 +162,7 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusMethodNotAllowed, "method not allowed")
 		return
 	}
+
 	r.Body = http.MaxBytesReader(w, r.Body, 25<<20)
 	file, header, err := r.FormFile("file")
 
@@ -164,13 +179,16 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusBadRequest, "Файл не передан или превышает 25 МБ")
 		return
 	}
+
 	defer closer.Close("file", file)
 	allowed := map[string]bool{"image/png": true, "image/jpeg": true, "application/pdf": true, "text/plain": true, "application/zip": true}
 	declared, _, err := mime.ParseMediaType(header.Header.Get("Content-Type"))
+
 	if err != nil {
 		writeError(w, statusUnsupportedMediaType, "unsupported file type")
 		return
 	}
+
 	var sample [512]byte
 	n, readErr := file.Read(sample[:])
 
@@ -178,11 +196,14 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusBadRequest, "Не удалось прочитать файл")
 		return
 	}
+
 	detected, _, err := mime.ParseMediaType(http.DetectContentType(sample[:n]))
+
 	if err != nil {
 		writeError(w, statusUnsupportedMediaType, "unsupported file type")
 		return
 	}
+
 	extensions := map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".pdf": "application/pdf", ".txt": "text/plain", ".zip": "application/zip"}
 
 	if !allowed[declared] || detected != declared || extensions[strings.ToLower(filepath.Ext(header.Filename))] != declared {
@@ -194,11 +215,14 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusBadRequest, "Не удалось прочитать файл")
 		return
 	}
+
 	lease, err := a.postgres.ReserveResource(r.Context(), "upload", header.Size)
+
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
+
 	defer a.postgres.ReleaseResource(lease)
 	result, err := a.files.SavePart(r.Context(), file, header)
 
@@ -206,20 +230,25 @@ func (a *API) upload(w http.ResponseWriter, r *http.Request) {
 		writeInternalError(w, err)
 		return
 	}
+
 	err = a.postgres.CommitUpload(r.Context(), lease, result)
 
 	if err != nil {
 		fileURI, ok := result["file_uri"].(string)
+
 		if !ok || fileURI == "" {
 			writeError(w, statusInternalServerError, "Не удалось определить сохранённый файл")
 			return
 		}
+
 		if cleanupErr := os.Remove(filepath.Join(a.files.Root, filepath.Base(fileURI))); cleanupErr != nil {
 			slog.Warn("upload cleanup failed", "error", cleanupErr)
 		}
+
 		writeInternalError(w, err)
 		return
 	}
+
 	writeJSON(w, 201, result)
 }
 
@@ -235,18 +264,21 @@ func (a *API) file(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusMethodNotAllowed, "method not allowed")
 		return
 	}
+
 	uri := strings.TrimPrefix(r.URL.Path, "/files/")
 
 	if uri == "" || uri != filepath.Base(uri) || strings.ContainsAny(uri, `/\\`) || !a.canReadFile(r, claims, uri) {
 		writeError(w, statusNotFound, "file not found")
 		return
 	}
+
 	root, err := os.OpenRoot(a.files.Root)
 
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
+
 	defer closer.Close("upload root", root)
 	info, err := root.Lstat(uri)
 
@@ -254,12 +286,14 @@ func (a *API) file(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusNotFound, "file not found")
 		return
 	}
+
 	file, err := root.Open(uri)
 
 	if err != nil {
 		writeError(w, statusNotFound, "file not found")
 		return
 	}
+
 	defer closer.Close("file", file)
 	opened, err := file.Stat()
 
@@ -267,6 +301,7 @@ func (a *API) file(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusNotFound, "file not found")
 		return
 	}
+
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'")
 	w.Header().Set("Content-Disposition", "attachment")
@@ -286,18 +321,21 @@ func (a *API) ready(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusServiceUnavailable, dto.StatusResponse{Status: "postgres unavailable"})
 		return
 	}
+
 	if a.postgres.Runtime != nil {
 		if err := a.postgres.Runtime.PingContext(ctx); err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, dto.StatusResponse{Status: "runtime postgres unavailable"})
 			return
 		}
 	}
+
 	if a.sharedLimits != nil {
 		if err := a.sharedLimits.Client.Ping(ctx).Err(); err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, dto.StatusResponse{Status: "redis unavailable"})
 			return
 		}
 	}
+
 	writeJSON(w, http.StatusOK, dto.StatusResponse{Status: "ready"})
 }
 
@@ -324,6 +362,15 @@ func inScope(scope map[string]string, item map[string]any) bool {
 	}
 
 	for key, want := range scope {
+		if key == "__streams" {
+			value, _ := item["stream"].(string)
+
+			if !slices.Contains(strings.Split(want, ","), value) {
+				return false
+			}
+
+			continue
+		}
 
 		if value, _ := item[key].(string); value != want {
 			return false
@@ -350,7 +397,7 @@ func (a *API) itemInScope(ctx context.Context, entity string, item map[string]an
 		name, _ := item["assignee_id"].(string)
 		var exists bool
 
-		if err := a.postgres.Pool.QueryRowxContext(ctx, `select exists(select 1 from team_members m where id::text=$1 and stream=$2)`, name, stream).Scan(&exists); err != nil {
+		if err := a.postgres.Pool.QueryRowxContext(ctx, `select exists(select 1 from team_members m where id::text=$1 and stream=any(string_to_array($2,',')))`, name, stream).Scan(&exists); err != nil {
 			return false
 		}
 
@@ -361,7 +408,7 @@ func (a *API) itemInScope(ctx context.Context, entity string, item map[string]an
 		name, _ := item["owner_id"].(string)
 		var exists bool
 
-		if err := a.postgres.Pool.QueryRowxContext(ctx, `select exists(select 1 from team_members m where id::text=$1 and stream=$2)`, name, stream).Scan(&exists); err != nil {
+		if err := a.postgres.Pool.QueryRowxContext(ctx, `select exists(select 1 from team_members m where id::text=$1 and `+store.MemberStreamCondition("m", "$2")+`)`, name, stream).Scan(&exists); err != nil {
 			return false
 		}
 
@@ -383,11 +430,18 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
+
 	entityName := strings.Split(strings.Trim(r.URL.Path, "/"), "/")[0]
+
+	if reason := unavailableWrite(entityName, r.Method, nil); reason != "" {
+		writeError(w, http.StatusServiceUnavailable, reason)
+		return
+	}
+
 	role := claimString(claims, "role")
 	scope := a.entityScope(entityName, claims, role)
 
-	if restrictedReadEntities[entityName] && !a.policy.CanRead(role, entityName) {
+	if restrictedReadEntities[entityName] && entityName != "integration-events" && !a.policy.CanRead(role, entityName) {
 		writeError(w, http.StatusForbidden, "forbidden")
 		return
 	}
@@ -396,13 +450,16 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusForbidden, "forbidden")
 		return
 	}
+
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 
 	if len(parts) == 0 || len(parts) > 2 || parts[0] == "" {
 		writeError(w, statusNotFound, "entity is required")
 		return
 	}
+
 	entity, id := parts[0], ""
+
 	if r.Method != http.MethodGet && (entity != "virtual-machines" || r.Method != http.MethodDelete) {
 		if _, writable := entityWriteFields[entity]; !writable {
 			writeError(w, statusForbidden, "use the dedicated operation for this entity")
@@ -413,7 +470,43 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 	if len(parts) > 1 {
 		id = parts[1]
 	}
+
 	ctx := r.Context()
+
+	if entity == "integration-events" {
+		if r.Method != http.MethodGet {
+			writeError(w, 403, "events are server-managed")
+			return
+		}
+
+		if id != "" && id != "count" {
+			item, err := a.postgres.Get(ctx, entity, id)
+
+			if err != nil {
+				writeStoreError(w, err)
+				return
+			}
+
+			source, _ := item["source"].(string)
+
+			if !a.integrationAllowed(ctx, source, "read") {
+				writeError(w, 403, "forbidden")
+				return
+			}
+
+			writeJSON(w, 200, item)
+			return
+		}
+
+		source := r.URL.Query().Get("source")
+
+		if !integrationKeys[source] || !a.integrationAllowed(ctx, source, "read") {
+			writeError(w, 403, "select an allowed integration source")
+			return
+		}
+
+		scope = map[string]string{"source": source}
+	}
 
 	switch r.Method {
 	case http.MethodGet:
@@ -429,12 +522,14 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 			for key, value := range scope {
 				filter[key] = value
 			}
+
 			_, total, err := a.postgres.ListPage(ctx, entity, filter, 1, 1, "")
 
 			if err != nil {
 				writeInternalError(w, err)
 				return
 			}
+
 			writeJSON(w, 200, map[string]int{"count": total})
 			return
 		}
@@ -446,6 +541,7 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 				writeStoreError(w, err)
 				return
 			}
+
 			writeJSON(w, 200, item)
 			return
 		}
@@ -497,8 +593,15 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusBadRequest, err.Error())
 			return
 		}
+		if reason := unavailableWrite(entity, r.Method, data); reason != "" {
+			writeError(w, http.StatusServiceUnavailable, reason)
+			return
+		}
 		if !validEntityFields(entity, data) {
 			writeError(w, statusValidationError, "unknown or server-managed field")
+			return
+		}
+		if !validateProjectFields(w, entity, data) {
 			return
 		}
 		if err := a.setRecordActor(ctx, entity, claims, data); err != nil {
@@ -508,6 +611,11 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 
 		for key, value := range scope {
 			data[key] = value
+		}
+		if streams := scope["__streams"]; streams != "" {
+			if _, supplied := data["stream"]; !supplied {
+				data["stream"] = strings.Split(streams, ",")[0]
+			}
 		}
 		stripClientOwnedFields(entity, data)
 		if !a.validScopeAssignment(ctx, entity, data, scope) {
@@ -527,13 +635,20 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 				writeError(w, statusInternalServerError, "Не удалось определить заявителя")
 				return
 			}
-			approver := a.policy.RoleFor("access-requests.approve")
 
-			if approver == "" {
-				writeError(w, statusInternalServerError, "approver role is not configured")
+			var eligible bool
+
+			if err := a.postgres.Pool.GetContext(ctx, &eligible, `select exists(select 1 from workspace_members m join users u on u.id=m.user_id where m.workspace_id=current_workspace() and m.role in ('owner','admin') and u.email=$1 and u.id<>$2)`, data["recipient_email"], claims["sub"]); err != nil {
+				writeInternalError(w, err)
 				return
 			}
-			data["requester_name"], data["status"], data["approver_role"] = name, "pending", approver
+
+			if !eligible {
+				writeError(w, statusValidationError, "Выберите другого владельца или администратора своего пространства")
+				return
+			}
+
+			data["requester_name"], data["status"], data["approver_role"] = name, "pending", workspacePolicyRole
 			delete(data, "decision_note")
 			delete(data, "decided_at")
 		}
@@ -569,6 +684,10 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusNotFound, "record not found")
 			return
 		}
+		if !a.canEditWorklog(r, entity, id, claimString(claims, "member_id")) {
+			writeError(w, statusForbidden, "Можно изменять только собственные записи времени")
+			return
+		}
 		data, err := decodeMap(r)
 
 		if err != nil {
@@ -577,6 +696,9 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 		}
 		if !validEntityFields(entity, data) {
 			writeError(w, statusValidationError, "unknown or server-managed field")
+			return
+		}
+		if !validateProjectFields(w, entity, data) {
 			return
 		}
 
@@ -599,18 +721,25 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 		}
 
 		if entity == "access-requests" {
+			if !a.policy.Allows(role, "access-requests.approve") {
+				writeError(w, 403, "forbidden")
+				return
+			}
+
 			status, _ := data["status"].(string)
 
 			if status != "approved" && status != "rejected" {
 				writeError(w, statusValidationError, "Выберите решение по заявке")
 				return
 			}
-			tag, err := a.postgres.Pool.ExecContext(ctx, `update access_requests set status=$2,decision_note=$3,decided_at=now() where id=$1 and status='pending' and ($7 or (recipient_email=$5 and approver_role=$4 and requester_id<>$6))`, id, status, data["decision_note"], claims["role"], claims["email"], claims["sub"], a.policy.Allows(role, "access-requests.manage-all"))
+
+			tag, err := a.postgres.Pool.ExecContext(ctx, `update access_requests set status=$2,decision_note=$3,decided_at=now() where id=$1 and status='pending' and requester_id<>$6 and recipient_email=$5 and approver_role=$4`, id, status, data["decision_note"], claims["role"], claims["email"], claims["sub"])
 
 			if err != nil {
 				writeError(w, statusInternalServerError, "Не удалось сохранить решение")
 				return
 			}
+
 			count, err := tag.RowsAffected()
 
 			if err != nil {
@@ -622,12 +751,14 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 				writeError(w, statusConflict, "Заявка уже рассмотрена")
 				return
 			}
+
 			item, err := a.postgres.Get(ctx, entity, id)
 
 			if err != nil {
 				writeError(w, statusInternalServerError, "Не удалось прочитать решение")
 				return
 			}
+
 			writeJSON(w, 200, item)
 			return
 		}
@@ -640,6 +771,10 @@ func (a *API) entity(w http.ResponseWriter, r *http.Request) {
 		a.audit(ctx, claims, "update", entity, id)
 		writeJSON(w, 200, item)
 	case http.MethodDelete:
+		if !a.canEditWorklog(r, entity, id, claimString(claims, "member_id")) {
+			writeError(w, statusForbidden, "Можно удалять только собственные записи времени")
+			return
+		}
 		if id == "" {
 			writeError(w, statusBadRequest, "id is required")
 			return
@@ -674,6 +809,7 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusMethodNotAllowed, "method not allowed")
 		return
 	}
+
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
 	if strings.HasPrefix(path, "invite/") && strings.HasSuffix(path, "/accept") {
@@ -683,14 +819,18 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 
 	if path == "logout" {
 		claims, err := a.claims(r)
+
 		if err != nil {
 			writeError(w, statusUnauthorized, "unauthorized")
 			return
 		}
+
 		if _, err := a.postgres.Pool.ExecContext(r.Context(), `update users set auth_version=auth_version+1 where id=$1`, claims["sub"]); err != nil {
 			writeInternalError(w, err)
 			return
 		}
+
+		a.clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -702,13 +842,22 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusUnauthorized, "unauthorized")
 			return
 		}
+
 		var email, name, role string
 
 		if err = a.postgres.Pool.QueryRowxContext(r.Context(), `select email,coalesce(full_name,''),platform_role from users where id=$1`, claims["sub"]).Scan(&email, &name, &role); err != nil {
 			writeError(w, statusUnauthorized, "unauthorized")
 			return
 		}
-		writeJSON(w, 200, map[string]any{"id": claims["sub"], "email": email, "full_name": name, "role": role})
+
+		csrf := ""
+
+		if cookie, err := r.Cookie(sessionCookie); err == nil {
+			csrf = a.csrfToken(cookie.Value)
+		}
+
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, 200, map[string]any{"id": claims["sub"], "email": email, "full_name": name, "role": role, "csrf_token": csrf})
 		return
 	}
 
@@ -717,10 +866,12 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 		hash := sha256.Sum256([]byte(token))
 		var raw json.RawMessage
 		err := a.postgres.Pool.GetContext(r.Context(), &raw, `select jsonb_build_object('workspace_id',w.id,'workspace_name',w.name,'role',i.role,'email',i.email,'project_id',i.project_id,'expires_at',i.expires_at) from workspace_invites i join workspaces w on w.id=i.workspace_id where i.token_hash=$1 and i.status='pending' and i.expires_at>now()`, hex.EncodeToString(hash[:]))
+
 		if err != nil {
 			writeError(w, http.StatusNotFound, "invite not found")
 			return
 		}
+
 		writeJSON(w, http.StatusOK, raw)
 		return
 	}
@@ -732,18 +883,21 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusUnauthorized, "unauthorized")
 			return
 		}
+
 		var input dto.ChangePasswordRequest
 
 		if decodeJSON(w, r, &input) != nil || len(input.Next) < 8 || len(input.Next) > 72 {
 			writeError(w, statusBadRequest, "invalid password")
 			return
 		}
+
 		var hash string
 
 		if err = a.postgres.Pool.QueryRowxContext(r.Context(), `select password_hash from users where id=$1`, claims["sub"]).Scan(&hash); err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(input.Current)) != nil {
 			writeError(w, statusUnauthorized, "current password is invalid")
 			return
 		}
+
 		newHash, err := bcrypt.GenerateFromPassword([]byte(input.Next), bcrypt.DefaultCost)
 
 		if err != nil {
@@ -755,6 +909,8 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeStoreError(w, err)
 			return
 		}
+
+		a.clearSessionCookie(w)
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -768,6 +924,7 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusValidationError, "Укажите почту")
 			return
 		}
+
 		input.Email = strings.TrimSpace(input.Email)
 		address, err := mail.ParseAddress(input.Email)
 
@@ -780,14 +937,17 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusServiceUnavailable, "Восстановление пароля временно недоступно")
 			return
 		}
+
 		tokenBytes := make([]byte, 32)
 
 		if _, err := rand.Read(tokenBytes); err != nil {
 			writeError(w, statusInternalServerError, "Не удалось создать ссылку восстановления")
 			return
 		}
+
 		token := hex.EncodeToString(tokenBytes)
 		hash := sha256.Sum256([]byte(token))
+
 		if _, err := a.postgres.Pool.ExecContext(r.Context(), `insert into password_reset_tokens(user_id,token_hash,expires_at) select id,$2,now()+interval '30 minutes' from users where lower(email)=lower($1)`, strings.TrimSpace(input.Email), hex.EncodeToString(hash[:])); err != nil {
 			writeInternalError(w, err)
 			return
@@ -796,6 +956,7 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 		if err := a.sendResetEmail(r.Context(), input.Email, token); err != nil {
 			slog.Error("password reset email failed", "error", err)
 		}
+
 		response := map[string]any{"message": "Если аккаунт существует, ссылка восстановления создана"}
 
 		writeJSON(w, 200, response)
@@ -809,6 +970,7 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusValidationError, "invalid reset request")
 			return
 		}
+
 		hash := sha256.Sum256([]byte(input.Token))
 		newHash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
 
@@ -816,14 +978,17 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusInternalServerError, "password hashing failed")
 			return
 		}
+
 		if err = a.postgres.ResetPassword(r.Context(), hex.EncodeToString(hash[:]), string(newHash)); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
 				writeError(w, statusValidationError, "Ссылка восстановления недействительна или уже использована")
 			} else {
 				writeInternalError(w, err)
 			}
+
 			return
 		}
+
 		writeJSON(w, 200, map[string]any{"message": "Пароль изменён"})
 		return
 	}
@@ -832,12 +997,14 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusNotFound, "auth route not found")
 		return
 	}
+
 	var input dto.AuthRequest
 
 	if decodeJSON(w, r, &input) != nil {
 		writeError(w, statusBadRequest, "invalid JSON")
 		return
 	}
+
 	input.Email = strings.ToLower(strings.TrimSpace(input.Email))
 
 	if path == "register" {
@@ -847,10 +1014,11 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusValidationError, "Укажите корректный адрес почты")
 			return
 		}
+
 		input.FullName = strings.TrimSpace(input.FullName)
 	}
 
-	if input.Email == "" || len(input.Password) < 8 || len(input.Password) > 72 {
+	if input.Email == "" || len(input.Password) == 0 || len(input.Password) > 72 || (path == "register" && len(input.Password) < 8) {
 		writeError(w, statusValidationError, "Укажите почту и пароль от 8 до 72 байт")
 		return
 	}
@@ -873,9 +1041,11 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		} else if a.loginGuard.Blocked(input.Email) {
+			w.Header().Set("Retry-After", "900")
 			writeError(w, statusRateLimited, "too many login attempts")
 			return
 		}
+
 		err := a.postgres.Pool.QueryRowxContext(r.Context(), `select id,email,coalesce(full_name,''),platform_role,password_hash,auth_version from users where email=$1`, input.Email).Scan(&id, &email, &name, &role, &hash, &authVersion)
 
 		if err != nil {
@@ -887,6 +1057,7 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusUnauthorized, "invalid credentials")
 			return
 		}
+
 		a.loginGuard.Reset(input.Email)
 		signed, err := a.token(id, email, role, authVersion)
 
@@ -894,20 +1065,26 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusInternalServerError, "token signing failed")
 			return
 		}
-		writeJSON(w, 200, dto.AuthResponse{Token: signed, User: dto.UserResponse{ID: id, Email: email, FullName: name, Role: role}})
+
+		a.setSessionCookie(w, signed)
+		writeJSON(w, 200, map[string]any{"csrf_token": a.csrfToken(signed), "user": dto.UserResponse{ID: id, Email: email, FullName: name, Role: role}})
 		return
 	}
+
 	hash, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
 
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
+
 	id, workspace, err := a.postgres.RegisterWorkspace(r.Context(), input.Email, input.FullName, string(hash), input.WorkspaceType, input.CompanyName, input.InviteToken)
+
 	if err != nil {
 		writeWorkspaceError(w, err)
 		return
 	}
+
 	role := "user"
 	signed, err := a.token(id, input.Email, role, 0)
 
@@ -915,7 +1092,9 @@ func (a *API) auth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusInternalServerError, "token signing failed")
 		return
 	}
-	writeJSON(w, 201, dto.AuthResponse{Token: signed, User: dto.UserResponse{ID: id, Email: input.Email, FullName: input.FullName, Role: role}, Workspace: workspace})
+
+	a.setSessionCookie(w, signed)
+	writeJSON(w, 201, map[string]any{"csrf_token": a.csrfToken(signed), "user": dto.UserResponse{ID: id, Email: input.Email, FullName: input.FullName, Role: role}, "workspace": workspace})
 }
 
 func (a *API) profile(w http.ResponseWriter, r *http.Request) {
@@ -925,6 +1104,7 @@ func (a *API) profile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
+
 	userID := strings.Trim(strings.TrimPrefix(r.URL.Path, "/profiles/"), "/")
 
 	subject := claimString(claims, "sub")
@@ -1000,7 +1180,55 @@ func (a *API) integrations(w http.ResponseWriter, r *http.Request) {
 			writeInternalError(w, err)
 			return
 		}
-		writeJSON(w, 200, map[string]any{"items": items})
+
+		for _, key := range []string{"jenkins", "kafka", "n8n"} {
+			found := false
+
+			for _, item := range items {
+				if item.IntegrationKey == key {
+					found = true
+					break
+				}
+			}
+
+			if !found {
+				items = append(items, store.IntegrationConfig{IntegrationKey: key, Status: "disconnected"})
+			}
+		}
+
+		visible := []map[string]any{}
+
+		for _, item := range items {
+			read := a.integrationAllowed(r.Context(), item.IntegrationKey, "read")
+			test := a.integrationAllowed(r.Context(), item.IntegrationKey, "test")
+			execute := a.integrationAllowed(r.Context(), item.IntegrationKey, "execute")
+			configure := a.integrationAllowed(r.Context(), item.IntegrationKey, "configure")
+
+			if !read && !test && !execute && !configure {
+				continue
+			}
+
+			policy, err := a.integrationAccess(r.Context(), item.IntegrationKey)
+
+			if errors.Is(err, sql.ErrNoRows) {
+				policy = integrationAccess{Resources: []string{}}
+				err = nil
+			}
+
+			if err != nil {
+				writeInternalError(w, err)
+				return
+			}
+
+			raw, _ := json.Marshal(item)
+			row := map[string]any{}
+			_ = json.Unmarshal(raw, &row)
+			row["access_policy"] = policy
+			row["permissions"] = map[string]bool{"read": read, "test": test, "execute": execute, "configure": configure}
+			visible = append(visible, row)
+		}
+
+		writeJSON(w, 200, map[string]any{"items": visible})
 		return
 	}
 
@@ -1013,24 +1241,28 @@ func (a *API) integrations(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "forbidden")
 		return
 	}
+
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 
 	if len(parts) != 3 || parts[2] == "" {
 		writeError(w, statusBadRequest, "integration key is required")
 		return
 	}
+
 	key := parts[2]
 
 	if key != "jenkins" && key != "kafka" && key != "n8n" {
 		writeError(w, statusNotFound, "unknown integration")
 		return
 	}
+
 	var input struct {
-		BaseURL       string `json:"base_url"`
-		Enabled       bool   `json:"enabled"`
-		Username      string `json:"username"`
-		Token         string `json:"token"`
-		WebhookSecret string `json:"webhook_secret"`
+		BaseURL       string             `json:"base_url"`
+		Enabled       bool               `json:"enabled"`
+		Username      string             `json:"username"`
+		Token         string             `json:"token"`
+		WebhookSecret string             `json:"webhook_secret"`
+		AccessPolicy  *integrationAccess `json:"access_policy"`
 	}
 
 	if err := decodeJSON(w, r, &input); err != nil {
@@ -1039,10 +1271,22 @@ func (a *API) integrations(w http.ResponseWriter, r *http.Request) {
 	}
 
 	input.BaseURL = strings.TrimSpace(input.BaseURL)
+
+	if input.AccessPolicy != nil && input.AccessPolicy.validate(key) != nil {
+		writeError(w, 422, "Некорректные роли или разрешённые ресурсы")
+		return
+	}
+
+	if input.BaseURL != "" && !strings.HasPrefix(input.BaseURL, "https://") {
+		writeError(w, statusValidationError, "Адрес интеграции должен использовать HTTPS")
+		return
+	}
+
 	if (input.Enabled || input.BaseURL != "") && validateIntegrationURL(input.BaseURL) != nil {
 		writeError(w, statusValidationError, "invalid integration URL")
 		return
 	}
+
 	tx, err := a.postgres.Pool.BeginTxx(r.Context(), nil)
 
 	if err != nil {
@@ -1051,7 +1295,7 @@ func (a *API) integrations(w http.ResponseWriter, r *http.Request) {
 	}
 
 	defer closer.Rollback("configure integration", tx.Rollback)
-	version, err := a.postgres.ConfigureIntegration(r.Context(), tx, key, input.BaseURL, input.Enabled, strings.TrimSpace(input.Username), strings.TrimSpace(input.Token), strings.TrimSpace(input.WebhookSecret))
+	_, err = a.postgres.ConfigureIntegration(r.Context(), tx, key, input.BaseURL, input.Enabled, strings.TrimSpace(input.Username), strings.TrimSpace(input.Token), strings.TrimSpace(input.WebhookSecret))
 
 	if err != nil {
 		writeInternalError(w, err)
@@ -1060,22 +1304,18 @@ func (a *API) integrations(w http.ResponseWriter, r *http.Request) {
 
 	response := map[string]any{"integration_key": key, "base_url": input.BaseURL, "enabled": input.Enabled, "status": "pending"}
 
-	if input.Enabled && (key == "jenkins" || key == "n8n") {
-		repository := jobs.Store{DB: a.postgres.Pool}
-		job, _, err := repository.EnqueueTx(r.Context(), tx, claimString(claims, "sub"), "integration-sync:"+uuid.NewString(), jobs.Request{Kind: "integration.sync", Integration: key, ConfigVersion: version})
+	if input.AccessPolicy != nil {
+		raw, err := json.Marshal(input.AccessPolicy)
 
 		if err != nil {
-			if errors.Is(err, jobs.ErrCapacity) {
-				writeError(w, http.StatusServiceUnavailable, "job queue capacity exceeded")
-			} else {
-				writeInternalError(w, err)
-			}
-
+			writeInternalError(w, err)
 			return
 		}
 
-		response["sync_job_id"] = job.ID
-		response["sync_status"] = "queued"
+		if _, err = tx.ExecContext(r.Context(), `update integration_configs set access_policy=$2::jsonb where integration_key=$1`, key, string(raw)); err != nil {
+			writeInternalError(w, err)
+			return
+		}
 	}
 
 	if err := tx.Commit(); err != nil {
@@ -1093,18 +1333,21 @@ func (a *API) backendRecord(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
+
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 
 	if len(parts) != 3 {
 		writeError(w, statusBadRequest, "entity and id are required")
 		return
 	}
+
 	entity, id := parts[1], parts[2]
 
 	if entity == "notifications" {
 		writeError(w, statusMethodNotAllowed, "Используйте личное состояние записи")
 		return
 	}
+
 	role := claimString(claims, "role")
 
 	if entity == "access-requests" && !a.policy.Allows(role, "access-requests.manage-all") {
@@ -1136,6 +1379,7 @@ func (a *API) backendRecord(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusMethodNotAllowed, "method not allowed")
 		return
 	}
+
 	var input struct {
 		Archived bool `json:"archived"`
 	}
@@ -1149,6 +1393,7 @@ func (a *API) backendRecord(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
+
 	a.audit(r.Context(), claims, "archive", entity, id)
 	writeJSON(w, 200, map[string]any{"entity": entity, "id": id, "archived": input.Archived})
 }
@@ -1171,9 +1416,14 @@ func (a *API) token(id, email, role string, authVersion int64) (string, error) {
 func (a *API) claims(r *http.Request) (jwt.MapClaims, error) {
 	raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 
+	if cookie, err := r.Cookie(sessionCookie); err == nil {
+		raw = cookie.Value
+	}
+
 	if raw == "" {
 		return nil, errors.New("missing token")
 	}
+
 	token, err := jwt.Parse(raw, func(token *jwt.Token) (any, error) {
 
 		if token.Method != jwt.SigningMethodHS256 {
@@ -1182,14 +1432,17 @@ func (a *API) claims(r *http.Request) (jwt.MapClaims, error) {
 
 		return []byte(a.jwtSecret), nil
 	}, jwt.WithExpirationRequired(), jwt.WithJSONNumber())
+
 	if err != nil || !token.Valid {
 		return nil, errors.New("invalid token")
 	}
+
 	claims, ok := token.Claims.(jwt.MapClaims)
 
 	if !ok {
 		return nil, errors.New("invalid claims")
 	}
+
 	subject := claimString(claims, "sub")
 	var role, email string
 	var authVersion int64
@@ -1201,27 +1454,34 @@ func (a *API) claims(r *http.Request) (jwt.MapClaims, error) {
 	if err := a.postgres.Pool.QueryRowxContext(r.Context(), `select platform_role,email,auth_version from users where id=$1`, subject).Scan(&role, &email, &authVersion); err != nil {
 		return nil, errors.New("user no longer exists")
 	}
+
 	version, ok := claims["ver"].(json.Number)
 
 	if !ok {
 		return nil, errors.New("missing session version")
 	}
+
 	currentVersion, err := version.Int64()
 
 	if err != nil || currentVersion != authVersion {
 		return nil, errors.New("session revoked")
 	}
+
 	claims["role"], claims["email"] = role, email
+
 	if a.workspace != nil {
 		var exists bool
+
 		if err := a.postgres.Pool.GetContext(r.Context(), &exists, `select exists(select 1 from workspace_members where workspace_id=$1 and user_id=$2 and role=$3 and coalesce(professional_role,'')=$4)`, a.workspace.ID, subject, a.workspace.Role, a.workspace.ProfessionalRole); err != nil || !exists {
 			return nil, errors.New("workspace membership revoked")
 		}
+
 		claims["role"] = workspacePolicyRole
 		claims["workspace_id"] = a.workspace.ID
 		claims["member_id"] = a.workspace.MemberID
 		role = workspacePolicyRole
 	}
+
 	if !a.policy.KnownRole(role) {
 		return nil, errors.New("role policy unavailable")
 	}
@@ -1239,6 +1499,7 @@ func decodeMap(r *http.Request) (map[string]any, error) {
 	if len(raw) > 1<<20 {
 		return nil, errors.New("JSON превышает 1 МБ")
 	}
+
 	var data map[string]any
 
 	if err := json.Unmarshal(raw, &data); err != nil || data == nil {
@@ -1252,13 +1513,17 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, target any) error {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
+
 	if err := decoder.Decode(target); err != nil {
 		return err
 	}
+
 	var extra any
+
 	if err := decoder.Decode(&extra); err != io.EOF {
 		return errors.New("ожидается только один JSON-объект")
 	}
+
 	return nil
 }
 
@@ -1273,6 +1538,7 @@ func writeStoreError(w http.ResponseWriter, err error) {
 		writeError(w, statusValidationError, "Некорректные поля, связи или область доступа записи")
 		return
 	}
+
 	var pgErr *pq.Error
 
 	if errors.As(err, &pgErr) {
@@ -1294,6 +1560,7 @@ func writeStoreError(w http.ResponseWriter, err error) {
 			return
 		}
 	}
+
 	writeInternalError(w, err)
 }
 
@@ -1317,12 +1584,14 @@ func writeError(w http.ResponseWriter, status int, message string) {
 	if status == statusInternalServerError {
 		message = "Внутренняя ошибка сервера"
 	}
+
 	requestID := w.Header().Get("X-Request-ID")
 
 	if requestID == "" {
 		requestID = uuid.NewString()
 		w.Header().Set("X-Request-ID", requestID)
 	}
+
 	writeJSON(w, status, dto.ErrorResponse{Error: dto.ErrorDetail{Code: errorCode(status), Message: message, RequestID: requestID}})
 }
 

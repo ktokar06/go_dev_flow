@@ -21,16 +21,36 @@
 	flex-wrap: wrap;
 	gap: 16px;
 }
-.vm-list-card { position: relative; border-radius: 8px; }
-.vm-list-card:hover, .vm-list-card:focus-within { background: var(--ds-bg-neutral); }
-.vm-card-open::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
-.vm-card-settings { position: relative; z-index: 1; }
-.vm-screen-settings { min-height: 0; overflow: auto; padding: 4px; }
-.vm-screen-content:not([hidden]) { display: flex; flex-direction: column; gap: 16px; }
+.vm-list-card {
+	position: relative;
+	border-radius: 8px;
+	cursor: pointer;
+}
+.vm-list-card:focus-within {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+.vm-card-settings {
+	position: relative;
+	z-index: 1;
+}
+.vm-screen-settings {
+	min-height: 0;
+	overflow: auto;
+	padding: 4px;
+}
+.vm-screen-content:not([hidden]) {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
 .vm-screen-page.is-expanded .vm-screen-content:not([hidden]),
 .vm-screen-page:fullscreen .vm-screen-content:not([hidden]),
 .vm-screen-page.is-expanded .vm-screen-settings,
-.vm-screen-page:fullscreen .vm-screen-settings { flex: 1; min-height: 0; }
+.vm-screen-page:fullscreen .vm-screen-settings {
+	flex: 1;
+	min-height: 0;
+}
 .vm-screen-viewport {
 	min-height: 360px;
 	height: 65dvh;
@@ -159,7 +179,9 @@ html.jira .ds-btn:not(#_):not(#_):not(#_) {
 		height: 44px;
 		min-height: 44px;
 	}
-	.ds-btn-icon:not(#_):not(#_):not(#_) { width: 44px; }
+	.ds-btn-icon:not(#_):not(#_):not(#_) {
+		width: 44px;
+	}
 }
 .status-error-actions {
 	display: grid;
@@ -359,7 +381,8 @@ html.jira :is(input, select, textarea):focus:not(#_):not(#_):not(#_) {
 	border-color: var(--ds-border-input) !important;
 	box-shadow: none !important;
 }
-html.jira :is(input, select, textarea)[aria-invalid="true"]:not(#_):not(#_):not(#_) {
+html.jira
+	:is(input, select, textarea)[aria-invalid="true"]:not(#_):not(#_):not(#_) {
 	border-color: var(--ds-icon-danger) !important;
 }
 html.jira[data-input-mode="keyboard"] :focus-visible:not(#_):not(#_):not(#_) {
@@ -374,7 +397,10 @@ html.jira .search-field:focus-within:not(#_):not(#_) {
 	border-color: var(--ds-border-input) !important;
 	box-shadow: none !important;
 }
-html.jira .search-field:not([data-pointer="true"]):has(input:focus-visible):not(#_):not(#_) {
+html.jira
+	.search-field:not([data-pointer="true"]):has(input:focus-visible):not(
+		#_
+	):not(#_) {
 	outline: 2px solid var(--ds-border-focused);
 	outline-offset: 2px;
 }
@@ -382,7 +408,8 @@ html.jira .search-field input:focus:not(#_):not(#_):not(#_) {
 	outline: none !important;
 	box-shadow: none !important;
 }
-html.jira .workspace-switcher:focus:not(:focus-visible):not(#_):not(#_):not(#_) {
+html.jira
+	.workspace-switcher:focus:not(:focus-visible):not(#_):not(#_):not(#_) {
 	outline: none !important;
 	box-shadow: none !important;
 	border: 0 !important;
@@ -390,9 +417,6 @@ html.jira .workspace-switcher:focus:not(:focus-visible):not(#_):not(#_):not(#_) 
 html.jira .workspace-switcher {
 	border: 0;
 	background: transparent;
-}
-html.jira .workspace-switcher:hover {
-	background: var(--ds-bg-neutral);
 }
 html.jira .app-header-wrap {
 	position: sticky;
@@ -460,9 +484,9 @@ html.jira :is(.search-field, .jira-filter-btn):not(#_):not(#_) {
 }
 html.jira
 	:is(
-		input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(
-				.gdf-bare
-			),
+		input:not([type="checkbox"]):not([type="radio"]):not(
+				[type="range"]
+			):not([type="file"]):not(.gdf-bare),
 		select,
 		textarea
 	):not(#_):not(#_):not(#_) {
@@ -502,9 +526,6 @@ html.jira .app-popup .gdf-menu-item:not(#_):not(#_) {
 	min-height: 40px;
 	border-radius: 8px !important;
 }
-html.jira .app-popup .gdf-menu-item:hover {
-	background: var(--ds-bg-neutral);
-}
 html.jira .app-popup .gdf-menu-item:focus-visible:not(#_):not(#_):not(#_) {
 	outline: 2px solid var(--ds-border-focused) !important;
 	outline-offset: -2px;
@@ -529,21 +550,14 @@ html.jira .jira-tab {
 html.jira main .jira-tab:not(#_):not(#_) {
 	margin-bottom: 0;
 }
-html.jira .app-project-card {
-	border: 1px solid var(--ds-border);
-	border-radius: 14px;
-	background: var(--ds-surface);
-	padding: 20px;
+.calendar-selected {
+	text-decoration: underline !important;
+	text-underline-offset: 4px;
 }
-html.jira .app-project-card:hover {
-	border-color: var(--ds-border-input);
-}
-html.jira .app-project-card h3 {
-	font-size: 16px;
-	line-height: 1.4;
-}
-html.jira .app-project-card:hover svg {
-	color: var(--ds-text);
+html.jira[data-input-mode="pointer"]
+	label.jira-filter-btn:focus-within:not(#_):not(#_):not(#_) {
+	border-color: var(--ds-border-input) !important;
+	box-shadow: none !important;
 }
 html.jira .jira-th {
 	min-height: 44px;
@@ -563,7 +577,10 @@ html.jira .ds-nav-group:not(#_):not(#_) {
 html.jira .app-empty-work {
 	border-top: 1px solid var(--ds-border);
 }
-html.jira .overview-minimal > section[aria-label="Ключевые показатели"] > .gdf-frame {
+html.jira
+	.overview-minimal
+	> section[aria-label="Ключевые показатели"]
+	> .gdf-frame {
 	gap: 16px 24px;
 }
 html.jira .app-mini-calendar {
@@ -579,6 +596,8 @@ html.jira main pre {
 	max-width: 100%;
 }
 html.jira .app-navigation-drawer:not(#_):not(#_):not(#_) {
+	grid-template-rows: auto minmax(0, 1fr);
+	gap: 0;
 	margin: 0;
 	width: min(320px, calc(100vw - 32px));
 	max-width: none;
@@ -608,9 +627,9 @@ html.jira .app-navigation-drawer:not(#_):not(#_):not(#_) {
 	}
 	html.jira
 		:is(
-			input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
-					[type="file"]
-				):not(.gdf-bare),
+			input:not([type="checkbox"]):not([type="radio"]):not(
+					[type="range"]
+				):not([type="file"]):not(.gdf-bare),
 			select,
 			textarea
 		):not(#_):not(#_):not(#_) {

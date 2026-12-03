@@ -19,7 +19,10 @@ function readLocation() {
 	return {
 		pathname: window.location.pathname,
 		search: Object.fromEntries(new URLSearchParams(window.location.search)),
-		href: window.location.pathname + window.location.search + window.location.hash,
+		href:
+			window.location.pathname +
+			window.location.search +
+			window.location.hash,
 	};
 }
 
@@ -30,9 +33,19 @@ function notify() {
 
 window.addEventListener("popstate", () => {
 	notify();
-	requestAnimationFrame(() =>
-		window.scrollTo(0, positions.get(window.history.state?.gdfKey) || 0),
-	);
+	requestAnimationFrame(() => {
+		const target = window.location.hash
+			? document.getElementById(
+					decodeURIComponent(window.location.hash.slice(1)),
+				)
+			: null;
+		if (target) target.scrollIntoView();
+		else
+			window.scrollTo(
+				0,
+				positions.get(window.history.state?.gdfKey) || 0,
+			);
+	});
 });
 
 function subscribe(listener) {
@@ -42,9 +55,14 @@ function subscribe(listener) {
 
 function hrefFor({ to, params, search, hash } = {}) {
 	let path = to || current.pathname;
-	path = path.replace(/\$([\w]+)/g, (_, key) => encodeURIComponent(params?.[key] ?? ""));
+	path = path.replace(/\$([\w]+)/g, (_, key) =>
+		encodeURIComponent(params?.[key] ?? ""),
+	);
 	const url = new URL(path, window.location.origin);
-	if (url.origin !== window.location.origin || !["http:", "https:"].includes(url.protocol))
+	if (
+		url.origin !== window.location.origin ||
+		!["http:", "https:"].includes(url.protocol)
+	)
 		return "/";
 	if (search !== undefined) {
 		const values =
@@ -55,7 +73,8 @@ function hrefFor({ to, params, search, hash } = {}) {
 					: search;
 		url.search = "";
 		Object.entries(values || {}).forEach(([key, value]) => {
-			if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
+			if (value !== undefined && value !== null)
+				url.searchParams.set(key, String(value));
 		});
 	}
 	if (hash !== undefined) url.hash = hash;
@@ -70,29 +89,39 @@ async function navigate(options) {
 		"",
 		href,
 	);
-	const changedPath = current.pathname !== new URL(href, window.location.origin).pathname;
+	const changedPath =
+		current.pathname !== new URL(href, window.location.origin).pathname;
 	notify();
 	requestAnimationFrame(() => {
 		if (window.location.hash)
-			document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();
-		else if (changedPath && options?.resetScroll !== false) window.scrollTo(0, 0);
+			document
+				.getElementById(
+					decodeURIComponent(window.location.hash.slice(1)),
+				)
+				?.scrollIntoView();
+		else if (changedPath && options?.resetScroll !== false)
+			window.scrollTo(0, 0);
 	});
 }
 
 export function useNavigate() {
 	return navigate;
 }
+
 export function useRouterState({ select } = {}) {
 	const context = useContext(LocationContext);
 	const state = { location: context.location };
 	return select ? select(state) : state;
 }
+
 export function useSearch() {
 	return useContext(LocationContext).location.search;
 }
+
 export function useRouter() {
 	return useContext(LocationContext).router;
 }
+
 export function Outlet() {
 	return useContext(OutletContext);
 }
@@ -172,14 +201,20 @@ function matchRoute(routes, pathname) {
 			for (let index = 0; index < expected.length; index++) {
 				if (expected[index].startsWith("$")) {
 					try {
-						params[expected[index].slice(1)] = decodeURIComponent(parts[index]);
+						params[expected[index].slice(1)] = decodeURIComponent(
+							parts[index],
+						);
 					} catch {
 						return null;
 					}
 				} else if (expected[index] !== parts[index]) return null;
 				else score += 1;
 			}
-			return { route, params, score: score * 100 + (route.id.endsWith("/") ? 1 : 0) };
+			return {
+				route,
+				params,
+				score: score * 100 + (route.id.endsWith("/") ? 1 : 0),
+			};
 		})
 		.filter(Boolean)
 		.sort((a, b) => b.score - a.score)[0];
@@ -188,7 +223,8 @@ function matchRoute(routes, pathname) {
 class RouteBoundary extends Component {
 	state = { error: null };
 	componentDidUpdate(previous) {
-		if (previous.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null });
+		if (previous.resetKey !== this.props.resetKey && this.state.error)
+			this.setState({ error: null });
 	}
 	static getDerivedStateFromError(error) {
 		return { error };
@@ -209,10 +245,14 @@ export function RouterProvider({ router }) {
 		() => matchRoute(router.routes, location.pathname),
 		[router, location.pathname],
 	);
-	const chain = useMemo(() => match ? [...match.route.parents, match.route] : [], [match]);
+	const chain = useMemo(
+		() => (match ? [...match.route.parents, match.route] : []),
+		[match],
+	);
 	let search = location.search;
 	for (const route of chain)
-		if (route.validateSearch) search = { ...search, ...route.validateSearch(search) };
+		if (route.validateSearch)
+			search = { ...search, ...route.validateSearch(search) };
 	const context = {
 		location: { ...location, search },
 		params: match?.params || {},
@@ -221,7 +261,8 @@ export function RouterProvider({ router }) {
 	useEffect(() => {
 		const metadata = chain.flatMap((route) => route.head?.()?.meta || []);
 		const titles = metadata.filter((meta) => meta.title);
-		document.title = titles.at(-1)?.title || "GoDevFlow — управление разработкой";
+		document.title =
+			titles.at(-1)?.title || "GoDevFlow - управление разработкой";
 		const inserted = metadata
 			.filter((meta) => meta.name && meta.content)
 			.map((meta) => {

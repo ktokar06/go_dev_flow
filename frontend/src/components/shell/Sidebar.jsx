@@ -22,16 +22,21 @@ import {
 	ChevronDown,
 	ChevronRight,
 	Building2,
-	ListTodo,
 } from "components/ui/icons";
 import { useAuth } from "lib/AuthContext";
 import { cn } from "lib/utils";
-import { canAccessPath, hasPermission } from "lib/roles";
+import { canAccessPath, hasPermission, specializations } from "lib/roles";
 
 const COMMON_GROUPS = [
 	{
 		label: "Обзор",
-		items: [{ to: "/dashboard", label: "Центр управления", icon: LayoutDashboard }],
+		items: [
+			{
+				to: "/dashboard",
+				label: "Центр управления",
+				icon: LayoutDashboard,
+			},
+		],
 	},
 	{
 		label: "Портфель",
@@ -58,9 +63,13 @@ const COMMON_GROUPS = [
 	},
 	{
 		label: "Интеграции",
-		permission: "view_integrations",
 		items: [
-			{ to: "/database", label: "База данных", icon: Database, permission: "view_database" },
+			{
+				to: "/database",
+				label: "База данных",
+				icon: Database,
+				permission: "view_database",
+			},
 			{ to: "/integrations/jenkins", label: "Jenkins", icon: GitBranch },
 			{ to: "/integrations/n8n", label: "n8n", icon: Workflow },
 			{ to: "/integrations/kafka", label: "Kafka", icon: Radio },
@@ -81,7 +90,13 @@ const COMMON_GROUPS = [
 
 const REQUESTS_GROUP = {
 	label: "Рабочие запросы",
-	items: [{ to: "/requests", label: "Доступы и документы", icon: MessageSquareText }],
+	items: [
+		{
+			to: "/requests",
+			label: "Доступы и документы",
+			icon: MessageSquareText,
+		},
+	],
 };
 
 const QUALITY_GROUP = {
@@ -125,7 +140,11 @@ const ROLE_GROUPS = {
 		{
 			label: "Обзор",
 			items: [
-				{ to: "/dashboard", label: "Технический обзор", icon: LayoutDashboard },
+				{
+					to: "/dashboard",
+					label: "Технический обзор",
+					icon: LayoutDashboard,
+				},
 				{ to: "/releases", label: "Качество релиза", icon: Rocket },
 			],
 		},
@@ -144,7 +163,11 @@ const ROLE_GROUPS = {
 			label: "Инфраструктура и сервисы",
 			items: [
 				{ to: "/virtual-machines", label: "VM", icon: Server },
-				{ to: "/integrations/jenkins", label: "Jenkins", icon: GitBranch },
+				{
+					to: "/integrations/jenkins",
+					label: "Jenkins",
+					icon: GitBranch,
+				},
 				{ to: "/integrations/kafka", label: "Kafka", icon: Radio },
 				{ to: "/integrations/n8n", label: "n8n", icon: Workflow },
 			],
@@ -157,7 +180,11 @@ const ROLE_GROUPS = {
 			items: [
 				{ to: "/dashboard", label: "Мой обзор", icon: LayoutDashboard },
 				{ to: "/frontend", label: "UI и экраны", icon: PanelsTopLeft },
-				{ to: "/integrations/jenkins", label: "Jenkins", icon: GitBranch },
+				{
+					to: "/integrations/jenkins",
+					label: "Jenkins",
+					icon: GitBranch,
+				},
 			],
 		},
 		workGroup("frontend"),
@@ -169,7 +196,11 @@ const ROLE_GROUPS = {
 			items: [
 				{ to: "/dashboard", label: "Мой обзор", icon: LayoutDashboard },
 				{ to: "/backend", label: "API и сервисы", icon: Server },
-				{ to: "/integrations/jenkins", label: "Jenkins", icon: GitBranch },
+				{
+					to: "/integrations/jenkins",
+					label: "Jenkins",
+					icon: GitBranch,
+				},
 				{ to: "/integrations/kafka", label: "Kafka", icon: Radio },
 				{ to: "/integrations/n8n", label: "n8n", icon: Workflow },
 			],
@@ -181,7 +212,11 @@ const ROLE_GROUPS = {
 		{
 			label: "DevOps",
 			items: [
-				{ to: "/dashboard", label: "DevOps-обзор", icon: LayoutDashboard },
+				{
+					to: "/dashboard",
+					label: "DevOps-обзор",
+					icon: LayoutDashboard,
+				},
 				{ to: "/devops", label: "Инфраструктура", icon: CloudCog },
 				{ to: "/virtual-machines", label: "VM", icon: Server },
 				{ to: "/releases", label: "Релизы", icon: Rocket },
@@ -190,7 +225,11 @@ const ROLE_GROUPS = {
 		{
 			label: "Сервисы",
 			items: [
-				{ to: "/integrations/jenkins", label: "Jenkins", icon: GitBranch },
+				{
+					to: "/integrations/jenkins",
+					label: "Jenkins",
+					icon: GitBranch,
+				},
 				{ to: "/integrations/kafka", label: "Kafka", icon: Radio },
 				{ to: "/integrations/n8n", label: "n8n", icon: Workflow },
 			],
@@ -204,7 +243,11 @@ const ROLE_GROUPS = {
 			items: [
 				{ to: "/dashboard", label: "Обзор БД", icon: LayoutDashboard },
 				{ to: "/database", label: "Схема и данные", icon: Database },
-				{ to: "/integrations/jenkins", label: "Jenkins", icon: GitBranch },
+				{
+					to: "/integrations/jenkins",
+					label: "Jenkins",
+					icon: GitBranch,
+				},
 			],
 		},
 		workGroup("database"),
@@ -215,9 +258,17 @@ const ROLE_GROUPS = {
 			label: "Тестирование",
 			items: [
 				{ to: "/dashboard", label: "QA-обзор", icon: LayoutDashboard },
-				{ to: "/testing", label: "Тест-кейсы и API", icon: FlaskConical },
+				{
+					to: "/testing",
+					label: "Тест-кейсы и API",
+					icon: FlaskConical,
+				},
 				{ to: "/defects", label: "Баг-репорты", icon: Bug },
-				{ to: "/docs", label: "Тест-планы и документация", icon: FileText },
+				{
+					to: "/docs",
+					label: "Тест-планы и документация",
+					icon: FileText,
+				},
 				{ to: "/releases", label: "Quality Gate", icon: Rocket },
 			],
 		},
@@ -227,7 +278,11 @@ const ROLE_GROUPS = {
 
 function isActive(item, location) {
 	const [itemPath, itemQuery] = item.to.split("?");
-	if (item.exact) return location.pathname === itemPath || location.pathname === `${itemPath}/`;
+	if (item.exact)
+		return (
+			location.pathname === itemPath ||
+			location.pathname === `${itemPath}/`
+		);
 	const params =
 		typeof location.search === "string"
 			? new URLSearchParams(location.search)
@@ -252,11 +307,18 @@ function NavGroup({ group, location, onNavigate, user }) {
 		"Рабочие запросы",
 		"Сервисы",
 	].includes(group.label);
-	const [open, setExpanded] = useState(() => !secondary || group.items.some((item) => isActive(item, location)));
+	const [open, setExpanded] = useState(
+		() =>
+			!secondary || group.items.some((item) => isActive(item, location)),
+	);
 	const items = group.items.filter(
 		(item) => !(item.permission && !hasPermission(user, item.permission)),
 	);
-	if (!items.length || (group.permission && !hasPermission(user, group.permission))) return null;
+	if (
+		!items.length ||
+		(group.permission && !hasPermission(user, group.permission))
+	)
+		return null;
 	return (
 		<div>
 			<button
@@ -268,7 +330,10 @@ function NavGroup({ group, location, onNavigate, user }) {
 			>
 				<ChevronDown
 					aria-hidden="true"
-					className={cn("h-3.5 w-3.5 transition-transform", !open && "-rotate-90")}
+					className={cn(
+						"h-3.5 w-3.5 transition-transform",
+						!open && "-rotate-90",
+					)}
 				/>
 				{group.label}
 			</button>
@@ -289,22 +354,32 @@ function NavGroup({ group, location, onNavigate, user }) {
 									<li key={item.to}>
 										<Link
 											to={item.to}
-											activeOptions={{ exact: true, includeSearch: false }}
+											activeOptions={{
+												exact: true,
+												includeSearch: false,
+											}}
 											activeProps={{
 												"aria-current": undefined,
 												className: "",
 											}}
 											onClick={onNavigate}
-											aria-current={active ? "page" : undefined}
+											aria-current={
+												active ? "page" : undefined
+											}
 											title={item.label}
-											className={cn("ds-nav-item", active && "is-active")}
+											className={cn(
+												"ds-nav-item",
+												active && "is-active",
+											)}
 										>
 											<item.icon
 												aria-hidden="true"
 												className="h-4 w-4 shrink-0"
 												strokeWidth={1.9}
 											/>
-											<span className="truncate">{item.label}</span>
+											<span className="truncate">
+												{item.label}
+											</span>
 										</Link>
 									</li>
 								);
@@ -319,7 +394,9 @@ function NavGroup({ group, location, onNavigate, user }) {
 
 function NavParent({ item, location, onNavigate }) {
 	const groupId = useId();
-	const inside = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
+	const inside =
+		location.pathname === item.to ||
+		location.pathname.startsWith(`${item.to}/`);
 	const [open, setOpen] = useState(inside);
 	return (
 		<li>
@@ -329,13 +406,23 @@ function NavParent({ item, location, onNavigate }) {
 				aria-expanded={open}
 				aria-controls={open ? groupId : undefined}
 				title={item.label}
-				className={cn("ds-nav-item w-full", inside && !open && "is-active")}
+				className={cn(
+					"ds-nav-item w-full",
+					inside && !open && "is-active",
+				)}
 			>
-				<item.icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.9} />
+				<item.icon
+					aria-hidden="true"
+					className="h-4 w-4 shrink-0"
+					strokeWidth={1.9}
+				/>
 				<span className="flex-1 truncate text-left">{item.label}</span>
 				<ChevronRight
 					aria-hidden="true"
-					className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-90")}
+					className={cn(
+						"h-3.5 w-3.5 transition-transform",
+						open && "rotate-90",
+					)}
 				/>
 			</button>
 			{open && (
@@ -347,18 +434,26 @@ function NavParent({ item, location, onNavigate }) {
 								<Link
 									to={child.to}
 									activeOptions={{ exact: true }}
-									activeProps={{ "aria-current": undefined, className: "" }}
+									activeProps={{
+										"aria-current": undefined,
+										className: "",
+									}}
 									onClick={onNavigate}
 									aria-current={active ? "page" : undefined}
 									title={child.label}
-									className={cn("ds-nav-item", active && "is-active")}
+									className={cn(
+										"ds-nav-item",
+										active && "is-active",
+									)}
 								>
 									<child.icon
 										aria-hidden="true"
 										className="h-4 w-4 shrink-0"
 										strokeWidth={1.9}
 									/>
-									<span className="truncate">{child.label}</span>
+									<span className="truncate">
+										{child.label}
+									</span>
 								</Link>
 							</li>
 						);
@@ -373,20 +468,56 @@ export default function Sidebar({ onNavigate }) {
 	const location = useRouterState({ select: (state) => state.location });
 	const { user } = useAuth();
 
-	const baseGroups = ROLE_GROUPS[user?.role]
-		? [...ROLE_GROUPS[user.role], COMMON_GROUPS[3]]
-		: user?.role === "admin"
-			? [COMMON_GROUPS[0], workGroup(null), ...COMMON_GROUPS.slice(1)]
-			: [COMMON_GROUPS[0], workGroup(null), COMMON_GROUPS[3]];
+	const roles = specializations(user);
+	const baseGroups =
+		roles.length > 1
+			? [
+					COMMON_GROUPS[0],
+					workGroup(null),
+					...COMMON_GROUPS.slice(1).map((group) => ({
+						...group,
+						permission: undefined,
+						items: group.items.filter(
+							(item) =>
+								item.to !== "/testing?stream=qa" ||
+								roles.includes("qa"),
+						),
+					})),
+				]
+			: ROLE_GROUPS[user?.role]
+				? [...ROLE_GROUPS[user.role], COMMON_GROUPS[3]]
+				: user?.role === "admin"
+					? [
+							COMMON_GROUPS[0],
+							workGroup(null),
+							...COMMON_GROUPS.slice(1),
+						]
+					: [COMMON_GROUPS[0], workGroup(null), COMMON_GROUPS[3]];
 	const seen = new Set();
-	const management = {
-		label: "Управление",
+	const overview = {
+		label: "Обзор",
 		items: [
-			{ to: "/workspaces", label: "Рабочие пространства", icon: Building2 },
-			{ to: "/jobs", label: "Фоновые задания", icon: ListTodo },
+			...(baseGroups.find((group) => group.label === "Обзор")?.items ||
+				[]),
+			{
+				to: "/workspaces",
+				label: "Рабочие пространства",
+				icon: Building2,
+			},
 		],
 	};
-	const groups = [...baseGroups, REQUESTS_GROUP, management]
+	const integrationGroup = {
+		label: "Интеграции",
+		items: COMMON_GROUPS[4].items.filter((item) =>
+			item.to.startsWith("/integrations/"),
+		),
+	};
+	const groups = [
+		overview,
+		...baseGroups.filter((group) => group.label !== "Обзор"),
+		integrationGroup,
+		REQUESTS_GROUP,
+	]
 		.map((group) => ({
 			...group,
 			items: group.items.filter((item) => {

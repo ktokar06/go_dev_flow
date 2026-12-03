@@ -1,4 +1,14 @@
-import { Children, cloneElement, forwardRef, createContext, useContext, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+	Children,
+	cloneElement,
+	forwardRef,
+	createContext,
+	useContext,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 
 const Slot = forwardRef(function Slot({ children, ...props }, ref) {
@@ -11,7 +21,9 @@ const Slot = forwardRef(function Slot({ children, ...props }, ref) {
 				if (!event.defaultPrevented) props[key]?.(event);
 			};
 	}
-	merged.className = [props.className, child.props.className].filter(Boolean).join(" ");
+	merged.className = [props.className, child.props.className]
+		.filter(Boolean)
+		.join(" ");
 	merged.style = { ...props.style, ...child.props.style };
 	merged.ref = (node) => {
 		for (const target of [ref, child.props.ref]) {
@@ -36,7 +48,9 @@ export function Root({ children, open, defaultOpen = false, onOpenChange }) {
 		if (!value && restore) anchor.current?.focus();
 	};
 	return (
-		<PopupContext.Provider value={{ open: open ?? local, change, anchor, id }}>
+		<PopupContext.Provider
+			value={{ open: open ?? local, change, anchor, id }}
+		>
 			{children}
 		</PopupContext.Provider>
 	);
@@ -105,11 +119,18 @@ export function Content({
 					window.innerWidth - width - collisionPadding,
 				),
 			);
-			const below = window.innerHeight - anchor.bottom - sideOffset - collisionPadding;
+			const below =
+				window.innerHeight -
+				anchor.bottom -
+				sideOffset -
+				collisionPadding;
 			const top =
 				below >= height || below >= anchor.top
 					? anchor.bottom + sideOffset
-					: Math.max(collisionPadding, anchor.top - height - sideOffset);
+					: Math.max(
+							collisionPadding,
+							anchor.top - height - sideOffset,
+						);
 			element.style.left = `${left}px`;
 			element.style.top = `${top}px`;
 			element.style.maxHeight = `${Math.max(80, window.innerHeight - top - collisionPadding)}px`;
@@ -123,7 +144,10 @@ export function Content({
 		window.addEventListener("resize", position);
 		window.addEventListener("scroll", position, true);
 		const outside = (event) => {
-			if (!element.contains(event.target) && !popup.anchor.current?.contains(event.target))
+			if (
+				!element.contains(event.target) &&
+				!popup.anchor.current?.contains(event.target)
+			)
 				callbacks.current.popup.change(false);
 		};
 		document.addEventListener("pointerdown", outside);
@@ -157,21 +181,33 @@ export function Content({
 						...document.querySelectorAll(
 							'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]',
 						),
-					].filter((node) => node.getClientRects().length && !ref.current.contains(node));
+					].filter(
+						(node) =>
+							node.getClientRects().length &&
+							!ref.current.contains(node),
+					);
 					const index = nodes.indexOf(popup.anchor.current);
 					popup.change(false);
 					event.preventDefault();
 					nodes[index + (event.shiftKey ? -1 : 1)]?.focus();
 					return;
 				}
-				if (role !== "menu" || /INPUT|TEXTAREA/.test(event.target.tagName)) return;
+				if (
+					role !== "menu" ||
+					/INPUT|TEXTAREA/.test(event.target.tagName)
+				)
+					return;
 				const items = [
-					...ref.current.querySelectorAll('[role^="menuitem"]:not([disabled])'),
+					...ref.current.querySelectorAll(
+						'[role^="menuitem"]:not([disabled])',
+					),
 				];
 				const index = items.indexOf(document.activeElement);
 				let next;
-				if (event.key === "ArrowDown") next = (index + 1) % items.length;
-				if (event.key === "ArrowUp") next = (index - 1 + items.length) % items.length;
+				if (event.key === "ArrowDown")
+					next = (index + 1) % items.length;
+				if (event.key === "ArrowUp")
+					next = (index - 1 + items.length) % items.length;
 				if (event.key === "Home") next = 0;
 				if (event.key === "End") next = items.length - 1;
 				if (event.key.length === 1 && event.key !== " ")
@@ -218,9 +254,12 @@ export function Item({ asChild, children, onSelect, onClick, ...props }) {
 
 export function RadioGroup({ value, onValueChange, children }) {
 	return (
-		<RadioContext.Provider value={{ value, onValueChange }}>{children}</RadioContext.Provider>
+		<RadioContext.Provider value={{ value, onValueChange }}>
+			{children}
+		</RadioContext.Provider>
 	);
 }
+
 export function RadioItem({ value, children, ...props }) {
 	const group = useContext(RadioContext);
 	const checked = group.value === value;
@@ -237,7 +276,14 @@ export function RadioItem({ value, children, ...props }) {
 		</CheckedContext.Provider>
 	);
 }
-export function CheckboxItem({ checked, onCheckedChange, onSelect, children, ...props }) {
+
+export function CheckboxItem({
+	checked,
+	onCheckedChange,
+	onSelect,
+	children,
+	...props
+}) {
 	return (
 		<CheckedContext.Provider value={checked}>
 			<Item
@@ -254,15 +300,19 @@ export function CheckboxItem({ checked, onCheckedChange, onSelect, children, ...
 		</CheckedContext.Provider>
 	);
 }
+
 export function ItemIndicator({ children }) {
 	return useContext(CheckedContext) ? children : null;
 }
+
 export function Separator(props) {
 	return <div role="separator" {...props} />;
 }
+
 export function Label(props) {
 	return <div {...props} />;
 }
+
 export function Close({ asChild, children, ...props }) {
 	const popup = useContext(PopupContext);
 	const Tag = asChild ? Slot : "button";

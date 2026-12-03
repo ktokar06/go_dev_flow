@@ -1,4 +1,12 @@
-import { createContext, forwardRef, useContext, useEffect, useId, useRef, useState } from "react";
+import {
+	createContext,
+	forwardRef,
+	useContext,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { cn } from "lib/utils";
 
@@ -33,8 +41,18 @@ export const DialogContent = forwardRef(function DialogContent(
 ) {
 	const { open, change, id } = useContext(DialogContext);
 	const ref = useRef(null);
-	const callbacks = useRef({ change, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown });
-	callbacks.current = { change, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown };
+	const callbacks = useRef({
+		change,
+		onOpenAutoFocus,
+		onCloseAutoFocus,
+		onEscapeKeyDown,
+	});
+	callbacks.current = {
+		change,
+		onOpenAutoFocus,
+		onCloseAutoFocus,
+		onEscapeKeyDown,
+	};
 	useEffect(() => {
 		const dialog = ref.current;
 		if (!open || !dialog) return;
@@ -55,7 +73,8 @@ export const DialogContent = forwardRef(function DialogContent(
 			document.body.style.overflow = overflow;
 			const event = new Event("closeAutoFocus", { cancelable: true });
 			callbacks.current.onCloseAutoFocus?.(event);
-			if (!event.defaultPrevented && previous?.isConnected) previous.focus();
+			if (!event.defaultPrevented && previous?.isConnected)
+				previous.focus();
 		};
 	}, [open]);
 	if (!open) return null;
@@ -130,18 +149,31 @@ export const DialogContent = forwardRef(function DialogContent(
 
 export function DialogHeader({ className, ...props }) {
 	return (
-		<div className={cn("flex flex-col space-y-1.5 pr-10 text-left", className)} {...props} />
-	);
-}
-export function DialogFooter({ className, ...props }) {
-	return (
 		<div
-			className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
+			className={cn(
+				"flex flex-col space-y-1.5 pr-10 text-left",
+				className,
+			)}
 			{...props}
 		/>
 	);
 }
-export const DialogTitle = forwardRef(function DialogTitle({ className, children, ...props }, ref) {
+
+export function DialogFooter({ className, ...props }) {
+	return (
+		<div
+			className={cn(
+				"flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
+export const DialogTitle = forwardRef(function DialogTitle(
+	{ className, children, ...props },
+	ref,
+) {
 	const { id } = useContext(DialogContext);
 	return (
 		<h2
@@ -152,7 +184,9 @@ export const DialogTitle = forwardRef(function DialogTitle({ className, children
 				className,
 			)}
 			{...props}
-		>{children}</h2>
+		>
+			{children}
+		</h2>
 	);
 });
 export const DialogDescription = forwardRef(function DialogDescription(

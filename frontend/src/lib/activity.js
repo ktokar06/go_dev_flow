@@ -1,6 +1,7 @@
 import { createRecord, updateRecord } from "lib/records";
 
-const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+const uid = () =>
+	`${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 const entry = (author, text) => ({
 	id: uid(),
@@ -19,7 +20,6 @@ const workEntry = (author, { hours, note, date }) => ({
 
 export async function patchRecord(entity, record, patch, note, author) {
 	const next = { ...patch };
-	if (note) next.history = [...(record.history || []), entry(author, note)];
 	await updateRecord(entity, record.id, next);
 }
 

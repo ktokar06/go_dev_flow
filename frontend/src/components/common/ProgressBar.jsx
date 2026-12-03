@@ -5,7 +5,13 @@ const TONES = {
 	neutral: "status-info",
 };
 
-export default function ProgressBar({ value = 0, tone = "neutral", label, hint, className = "" }) {
+export default function ProgressBar({
+	value = 0,
+	tone = "neutral",
+	label,
+	hint,
+	className = "",
+}) {
 	const percent = Math.max(0, Math.min(100, Math.round(value || 0)));
 	return (
 		<div className={className}>

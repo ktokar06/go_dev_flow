@@ -13,7 +13,11 @@ import NotificationsPopover from "components/shell/NotificationsPopover";
 import SearchBox from "components/shell/SearchBox";
 import WorkspaceSwitcher from "components/workspaces/WorkspaceSwitcher";
 
-export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId }) {
+export default function Topbar({
+	onToggleSidebar,
+	sidebarCollapsed,
+	sidebarId,
+}) {
 	const { user, logout } = useAuth();
 	const navigate = useNavigate();
 	const initials = getInitials(user?.full_name || user?.email);
@@ -30,8 +34,15 @@ export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId })
 		"/docs": "manage_documents",
 		"/releases": "manage_releases",
 	};
-	const can = (path) => canAccessPath(user, path) && hasPermission(user, permissions[path]);
-	const canCreate = ["/tasks", "/defects", "/testing", "/docs", "/releases"].some(can);
+	const can = (path) =>
+		canAccessPath(user, path) && hasPermission(user, permissions[path]);
+	const canCreate = [
+		"/tasks",
+		"/defects",
+		"/testing",
+		"/docs",
+		"/releases",
+	].some(can);
 	const markRead = async (id) => {
 		try {
 			await updateRecord("Notification", id, { read: true });
@@ -52,12 +63,17 @@ export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId })
 					...(await Promise.allSettled(
 						unread
 							.slice(offset, offset + 10)
-							.map((item) => updateRecord("Notification", item.id, { read: true })),
+							.map((item) =>
+								updateRecord("Notification", item.id, {
+									read: true,
+								}),
+							),
 					)),
 				);
 			}
 			await notifications.reload();
-			if (results.some((result) => result.status === "rejected")) throw new Error("partial");
+			if (results.some((result) => result.status === "rejected"))
+				throw new Error("partial");
 			toast.success("Все уведомления прочитаны");
 		} catch {
 			toast.error("Часть уведомлений не обновилась");
@@ -75,9 +91,16 @@ export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId })
 		}
 		const taskMatch = href.match(/^\/tasks\/([^/]+)$/);
 		const releaseMatch = href.match(/^\/releases\/([^/]+)$/);
-		if (taskMatch) navigate({ to: "/tasks/$taskId", params: { taskId: taskMatch[1] } });
+		if (taskMatch)
+			navigate({
+				to: "/tasks/$taskId",
+				params: { taskId: taskMatch[1] },
+			});
 		else if (releaseMatch)
-			navigate({ to: "/releases/$releaseId", params: { releaseId: releaseMatch[1] } });
+			navigate({
+				to: "/releases/$releaseId",
+				params: { releaseId: releaseMatch[1] },
+			});
 		else navigate({ to: href });
 	};
 
@@ -86,21 +109,29 @@ export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId })
 			id: "profile",
 			label: "Профиль",
 			icon: <UserRound />,
-			onSelect: () => navigate({ to: "/settings", search: { tab: "profile" } }),
+			onSelect: () =>
+				navigate({ to: "/settings", search: { tab: "profile" } }),
 		},
 		{
 			id: "notifications",
 			label: "Настройки уведомлений",
 			icon: <Bell />,
-			onSelect: () => navigate({ to: "/settings", search: { tab: "notifications" } }),
+			onSelect: () =>
+				navigate({ to: "/settings", search: { tab: "notifications" } }),
 		},
 		{
 			id: "security",
 			label: "Настройки аккаунта",
 			icon: <Settings />,
-			onSelect: () => navigate({ to: "/settings", search: { tab: "security" } }),
+			onSelect: () =>
+				navigate({ to: "/settings", search: { tab: "security" } }),
 		},
-		{ id: "logout", label: "Выйти", icon: <LogOut />, onSelect: () => logout() },
+		{
+			id: "logout",
+			label: "Выйти",
+			icon: <LogOut />,
+			onSelect: () => logout(),
+		},
 	];
 
 	return (
@@ -109,10 +140,18 @@ export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId })
 				<button
 					type="button"
 					onClick={onToggleSidebar}
-					aria-label={sidebarCollapsed ? "Показать навигацию" : "Скрыть навигацию"}
+					aria-label={
+						sidebarCollapsed
+							? "Показать навигацию"
+							: "Скрыть навигацию"
+					}
 					aria-expanded={!sidebarCollapsed}
 					aria-controls={sidebarId}
-					title={sidebarCollapsed ? "Показать навигацию" : "Скрыть навигацию"}
+					title={
+						sidebarCollapsed
+							? "Показать навигацию"
+							: "Скрыть навигацию"
+					}
 					className="gdf-icon-btn"
 				>
 					<Menu className="h-4 w-4" />
@@ -120,14 +159,16 @@ export default function Topbar({ onToggleSidebar, sidebarCollapsed, sidebarId })
 				<Link
 					to="/dashboard"
 					className="ds-wordmark ml-1 hidden px-1 sm:block"
-					aria-label="GoDevFlow — центр управления"
+					aria-label="GoDevFlow - центр управления"
 				>
 					<span>GoDevFlow</span>
 				</Link>
 				<WorkspaceSwitcher />
 
 				<div className="order-last flex w-full min-w-0 items-center gap-2 pb-2 md:order-none md:mx-auto md:w-auto md:max-w-[560px] md:flex-1 md:px-4 md:pb-0">
-					<div className="min-w-0 flex-1">{user?.workspace && <SearchBox />}</div>
+					<div className="min-w-0 flex-1">
+						{user?.workspace && <SearchBox />}
+					</div>
 					{canCreate && <CreateMenu can={can} />}
 				</div>
 

@@ -30,19 +30,35 @@ function Person({ name, empty = "Не назначено" }) {
 	return (
 		<span className="flex min-w-0 items-center gap-2">
 			<Avatar name={name} size={24} />
-			<span className={cn("truncate text-[14px]", !name && "text-muted-foreground")}>
+			<span
+				className={cn(
+					"truncate text-[14px]",
+					!name && "text-muted-foreground",
+				)}
+			>
 				{name || empty}
 			</span>
 		</span>
 	);
 }
 
-const date = (value) => (value ? formatDate(value, "d MMM yyyy") : "—");
+const date = (value) => (value ? formatDate(value, "d MMM yyyy") : "-");
 
-export default function IssueRow({ task, columns, selected, onSelect, onPatch, members, saving }) {
+export default function IssueRow({
+	task,
+	columns,
+	selected,
+	onSelect,
+	onPatch,
+	members,
+	saving,
+}) {
 	const memberOptions = [
 		{ value: "", node: <Person name="" /> },
-		...members.map((m) => ({ value: m.name, node: <Person name={m.name} /> })),
+		...members.map((m) => ({
+			value: m.id,
+			node: <Person name={m.name} />,
+		})),
 	];
 
 	const cell = (id) => {
@@ -66,7 +82,10 @@ export default function IssueRow({ task, columns, selected, onSelect, onPatch, m
 							{task.title}
 						</Link>
 						{task.blocked && (
-							<span title="Заблокирована" className="chip-risk shrink-0 px-1.5 py-0">
+							<span
+								title="Заблокирована"
+								className="chip-risk shrink-0 px-1.5 py-0"
+							>
 								<Ban aria-hidden="true" className="h-3 w-3" />
 								<span className="sr-only">Заблокирована</span>
 							</span>
@@ -78,17 +97,32 @@ export default function IssueRow({ task, columns, selected, onSelect, onPatch, m
 				return (
 					<InlineSelect
 						label={`Исполнитель ${task.issue_key}`}
-						value={task.assignee_name || ""}
+						value={task.assignee_id || ""}
 						options={memberOptions}
-						onChange={(v) => onPatch(task, { assignee_name: v })}
-						renderValue={(v) => <Person name={v} />}
+						onChange={(v) =>
+							onPatch(task, { assignee_id: v || null })
+						}
+						renderValue={(v) => (
+							<Person
+								name={
+									members.find((member) => member.id === v)
+										?.name
+								}
+							/>
+						)}
 						disabled={saving}
 					/>
 				);
 			case "reporter":
-				return <Person name={task.reporter_name} empty="—" />;
+				return <Person name={task.reporter_name} empty="-" />;
 			case "priority":
-				if (!onPatch) return <span className="flex items-center gap-2 text-sm"><PriorityIcon priority={task.priority} />{PRIORITIES[task.priority]?.label || task.priority}</span>;
+				if (!onPatch)
+					return (
+						<span className="flex items-center gap-2 text-sm">
+							<PriorityIcon priority={task.priority} />
+							{PRIORITIES[task.priority]?.label || task.priority}
+						</span>
+					);
 				return (
 					<InlineSelect
 						label={`Приоритет ${task.issue_key}`}
@@ -119,13 +153,13 @@ export default function IssueRow({ task, columns, selected, onSelect, onPatch, m
 			case "sprint":
 				return (
 					<span className="truncate text-[14px] text-muted-foreground">
-						{task.sprint || "—"}
+						{task.sprint || "-"}
 					</span>
 				);
 			case "points":
 				return (
 					<span className="num block text-right text-[13px]">
-						{task.story_points ?? "—"}
+						{task.story_points ?? "-"}
 					</span>
 				);
 			case "created":
@@ -144,12 +178,15 @@ export default function IssueRow({ task, columns, selected, onSelect, onPatch, m
 				const overdue =
 					task.due_date &&
 					task.status !== "done" &&
-					new Date(task.due_date) < new Date(new Date().toDateString());
+					new Date(task.due_date) <
+						new Date(new Date().toDateString());
 				return (
 					<span
 						className={cn(
 							"num text-[13px]",
-							overdue ? "status-danger-text font-medium" : "text-muted-foreground",
+							overdue
+								? "status-danger-text font-medium"
+								: "text-muted-foreground",
 						)}
 					>
 						{date(task.due_date)}
@@ -165,7 +202,11 @@ export default function IssueRow({ task, columns, selected, onSelect, onPatch, m
 		<div
 			role="row"
 			aria-selected={selected}
-			className={cn("jira-tr", selected && "is-selected", saving && "opacity-60")}
+			className={cn(
+				"jira-tr",
+				selected && "is-selected",
+				saving && "opacity-60",
+			)}
 		>
 			<div role="gridcell" className="jira-td jira-td-check">
 				<input
@@ -181,7 +222,10 @@ export default function IssueRow({ task, columns, selected, onSelect, onPatch, m
 				<div
 					key={column.id}
 					role="gridcell"
-					className={cn("jira-td", column.id === "title" && "jira-td-title")}
+					className={cn(
+						"jira-td",
+						column.id === "title" && "jira-td-title",
+					)}
 				>
 					{cell(column.id)}
 				</div>

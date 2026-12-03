@@ -25,7 +25,12 @@ export default function IssueTable({
 }) {
 	const [visibleIds, setVisibleIds] = useState(() => {
 		try {
-			return JSON.parse(localStorage.getItem(COLS_KEY)) || DEFAULT_COLUMNS;
+			const saved = JSON.parse(localStorage.getItem(COLS_KEY));
+			return Array.isArray(saved)
+				? COLUMNS.filter(
+						(column) => column.fixed || saved.includes(column.id),
+					).map((column) => column.id)
+				: DEFAULT_COLUMNS;
 		} catch {
 			return DEFAULT_COLUMNS;
 		}
@@ -35,6 +40,7 @@ export default function IssueTable({
 	const [creating, setCreating] = useState(false);
 	const [draft, setDraft] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [actionError, setActionError] = useState("");
 
 	const columns = COLUMNS.filter((column) => visibleIds.includes(column.id));
 	const template = `44px ${columns.map((column) => column.width).join(" ")} 44px`;
@@ -47,20 +53,28 @@ export default function IssueTable({
 			const x = column.sort(a);
 			const y = column.sort(b);
 			return (
-				(typeof x === "number" ? x - y : String(x).localeCompare(String(y), "ru")) * factor
+				(typeof x === "number"
+					? x - y
+					: String(x).localeCompare(String(y), "ru")) * factor
 			);
 		});
 	}, [tasks, sort]);
 
 	const saveColumns = (next) => {
 		setVisibleIds(next);
-		localStorage.setItem(COLS_KEY, JSON.stringify(next));
+		try {
+			localStorage.setItem(COLS_KEY, JSON.stringify(next));
+		} catch {
+			return;
+		}
 	};
 	const toggleColumn = (id) =>
 		saveColumns(
 			visibleIds.includes(id)
 				? visibleIds.filter((item) => item !== id)
-				: COLUMNS.map((c) => c.id).filter((c) => c === id || visibleIds.includes(c)),
+				: COLUMNS.map((c) => c.id).filter(
+						(c) => c === id || visibleIds.includes(c),
+					),
 		);
 	const onSort = (id) =>
 		setSort((current) => ({
@@ -73,29 +87,51 @@ export default function IssueTable({
 			next.has(id) ? next.delete(id) : next.add(id);
 			return next;
 		});
-	const allSelected = rows.length > 0 && rows.every((task) => selected.has(task.id));
+	const allSelected =
+		rows.length > 0 && rows.every((task) => selected.has(task.id));
 	const ariaSort = (id) =>
-		sort.id === id ? (sort.dir === "asc" ? "ascending" : "descending") : "none";
+		sort.id === id
+			? sort.dir === "asc"
+				? "ascending"
+				: "descending"
+			: "none";
 
 	const submitDraft = async (event) => {
 		event.preventDefault();
 		if (!draft.trim() || busy) return;
 		setBusy(true);
+		setActionError("");
 		try {
 			await onQuickCreate(draft.trim());
 			setDraft("");
+		} catch (error) {
+			setActionError(error.message);
 		} finally {
 			setBusy(false);
 		}
 	};
 
 	const bulk = async (patch) => {
-		await onBulk([...selected], patch);
-		setSelected(new Set());
+		if (busy) return;
+		setBusy(true);
+		setActionError("");
+		try {
+			await onBulk([...selected], patch);
+			setSelected(new Set());
+		} catch (error) {
+			setActionError(error.message);
+		} finally {
+			setBusy(false);
+		}
 	};
 
 	return (
 		<div className="space-y-3">
+			{actionError && (
+				<p role="alert" className="text-sm text-destructive">
+					{actionError}
+				</p>
+			)}
 			{toolbar !== false && (
 				<div className="flex flex-wrap items-center gap-2">
 					{toolbar}
@@ -124,7 +160,9 @@ export default function IssueTable({
 					aria-label="Действия с выбранными"
 					className="jira-bulk flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 text-[13px]"
 				>
-					<span className="font-semibold">Выбрано: {selected.size}</span>
+					<span className="font-semibold">
+						Выбрано: {selected.size}
+					</span>
 					<button
 						type="button"
 						onClick={() => bulk({ status: "in_progress" })}
@@ -165,7 +203,10 @@ export default function IssueTable({
 					style={{ "--cols": template }}
 				>
 					<div role="row" className="jira-tr jira-thead">
-						<div role="columnheader" className="jira-th jira-td-check">
+						<div
+							role="columnheader"
+							className="jira-th jira-td-check"
+						>
 							<input
 								type="checkbox"
 								disabled={!onBulk}
@@ -174,7 +215,9 @@ export default function IssueTable({
 									setSelected(
 										allSelected
 											? new Set()
-											: new Set(rows.map((task) => task.id)),
+											: new Set(
+													rows.map((task) => task.id),
+												),
 									)
 								}
 								aria-label="Выбрать все"
@@ -188,7 +231,11 @@ export default function IssueTable({
 								aria-sort={ariaSort(column.id)}
 								className="jira-th"
 							>
-								<SortHeader column={column} sort={sort} onSort={onSort} />
+								<SortHeader
+									column={column}
+									sort={sort}
+									onSort={onSort}
+								/>
 							</div>
 						))}
 						<div
@@ -223,11 +270,14 @@ export default function IssueTable({
 								id="quick-create"
 								autoFocus
 								value={draft}
-								onChange={(event) => setDraft(event.target.value)}
-								onKeyDown={(event) =>
-									event.key === "Escape" && (setCreating(false), setDraft(""))
+								onChange={(event) =>
+									setDraft(event.target.value)
 								}
-								placeholder="Что нужно сделать? Enter — создать, Esc — отмена"
+								onKeyDown={(event) =>
+									event.key === "Escape" &&
+									(setCreating(false), setDraft(""))
+								}
+								placeholder="Что нужно сделать? Enter - создать, Esc - отмена"
 								disabled={busy}
 								className="h-9 min-w-0 flex-1 text-[14px]"
 							/>
@@ -238,7 +288,11 @@ export default function IssueTable({
 							>
 								{busy && <Spinner />} Создать
 							</button>
-							{quickCreateHint && <p className="w-full text-xs text-muted-foreground">{quickCreateHint}</p>}
+							{quickCreateHint && (
+								<p className="w-full text-xs text-muted-foreground">
+									{quickCreateHint}
+								</p>
+							)}
 						</form>
 					) : (
 						<button

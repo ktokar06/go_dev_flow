@@ -33,7 +33,11 @@ export function useTaskScope() {
 		() =>
 			team === "all"
 				? null
-				: new Set(members.filter((m) => m.team === team).map((m) => m.name)),
+				: new Set(
+						members
+							.filter((m) => m.team === team)
+							.map((m) => m.name),
+					),
 		[members, team],
 	);
 	const visible = useMemo(
@@ -48,7 +52,9 @@ export function useTaskScope() {
 
 	return {
 		projects,
-		members: teamNames ? members.filter((m) => teamNames.has(m.name)) : members,
+		members: teamNames
+			? members.filter((m) => teamNames.has(m.name))
+			: members,
 		tasks,
 		visible,
 		loading,

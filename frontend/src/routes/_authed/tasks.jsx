@@ -1,4 +1,9 @@
-import { Link, Outlet, defineRoute as createFileRoute, useRouterState } from "lib/navigation";
+import {
+	Link,
+	Outlet,
+	defineRoute as createFileRoute,
+	useRouterState,
+} from "lib/navigation";
 import {
 	CalendarRange,
 	Columns3,
@@ -10,7 +15,7 @@ import {
 import { cn } from "lib/utils";
 
 export const Route = createFileRoute("/_authed/tasks")({
-	head: () => ({ meta: [{ title: "Задачи — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Задачи - GoDevFlow" }] }),
 	component: TasksLayout,
 });
 
@@ -33,8 +38,12 @@ function TasksLayout() {
 	return (
 		<div className="space-y-5">
 			<div>
-				<p className="text-[13px] text-muted-foreground">Проекты / Поставка</p>
-				<h1 className="mt-1 font-heading text-[30px] leading-tight">Задачи команды</h1>
+				<p className="text-[13px] text-muted-foreground">
+					Проекты / Поставка
+				</p>
+				<h1 className="mt-1 font-heading text-[30px] leading-tight">
+					Задачи команды
+				</h1>
 			</div>
 			<nav
 				className="jira-tabs scroll-thin flex gap-1 overflow-x-auto"

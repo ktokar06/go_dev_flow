@@ -3,7 +3,11 @@ import { defineRoute as createFileRoute, useNavigate } from "lib/navigation";
 import { Plus } from "components/ui/icons";
 import { TaskBoard } from "components/board/KanbanBoard";
 import { useTaskScope } from "hooks/useTaskScope";
-import { AssigneeFacepile, BoardSearch, TeamPicker } from "components/tasks/IssueFilters";
+import {
+	AssigneeFacepile,
+	BoardSearch,
+	TeamPicker,
+} from "components/tasks/IssueFilters";
 import { useRoleStream } from "hooks/useRoleStream";
 import StreamToggle from "components/tasks/StreamToggle";
 import { useAuth } from "lib/AuthContext";
@@ -11,10 +15,9 @@ import { updateRecord } from "lib/records";
 import { toast } from "lib/toast";
 
 export const Route = createFileRoute("/_authed/tasks/")({
-	head: () => ({ meta: [{ title: "Доска — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Доска - GoDevFlow" }] }),
 	component: BoardPage,
 });
-
 
 function BoardPage() {
 	const goCreate = useNavigate();
@@ -23,10 +26,15 @@ function BoardPage() {
 	const { user } = useAuth();
 	const canEdit = Boolean(user);
 	const [quick, setQuick] = useState(canEdit ? "" : "mine");
-	const { visible, reload, setItems, team, setTeam, teams, myTeam } = useTaskScope();
+	const { visible, reload, setItems, team, setTeam, teams, myTeam } =
+		useTaskScope();
 
 	const assignees = useMemo(
-		() => [...new Set(visible.map((task) => task.assignee_name).filter(Boolean))],
+		() => [
+			...new Set(
+				visible.map((task) => task.assignee_name).filter(Boolean),
+			),
+		],
 		[visible],
 	);
 	const roleStream = useRoleStream();
@@ -35,11 +43,15 @@ function BoardPage() {
 			visible.filter(
 				(task) =>
 					(task.status || "todo") !== "backlog" &&
-					(quick === "mine" || !roleStream.stream || task.stream === roleStream.stream) &&
+					(quick === "mine" ||
+						!roleStream.stream ||
+						task.stream === roleStream.stream) &&
 					(!people.length || people.includes(task.assignee_name)) &&
-					(quick !== "mine" || task.assignee_name === user?.full_name) &&
+					(quick !== "mine" ||
+						task.assignee_name === user?.full_name) &&
 					(quick !== "blocked" || task.blocked) &&
-					(quick !== "high" || ["high", "critical"].includes(task.priority)) &&
+					(quick !== "high" ||
+						["high", "critical"].includes(task.priority)) &&
 					`${task.issue_key || ""} ${task.title}`
 						.toLowerCase()
 						.includes(query.toLowerCase()),
@@ -52,11 +64,17 @@ function BoardPage() {
 			toast.error("Недостаточно прав для изменения статуса задачи");
 			return;
 		}
-		setItems((list) => list.map((item) => (item.id === task.id ? { ...item, status } : item)));
+		setItems((list) =>
+			list.map((item) =>
+				item.id === task.id ? { ...item, status } : item,
+			),
+		);
 		try {
 			await updateRecord("Task", task.id, { status });
 		} catch (error) {
-			toast.error(`Статус не изменён: ${error?.message || "ошибка сервера"}`);
+			toast.error(
+				`Статус не изменён: ${error?.message || "ошибка сервера"}`,
+			);
 		}
 		await reload();
 	};
@@ -65,7 +83,12 @@ function BoardPage() {
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center gap-2">
 				<BoardSearch value={query} onChange={setQuery} />
-				<TeamPicker team={team} teams={teams} myTeam={myTeam} onChange={setTeam} />
+				<TeamPicker
+					team={team}
+					teams={teams}
+					myTeam={myTeam}
+					onChange={setTeam}
+				/>
 				<StreamToggle
 					own={roleStream.own}
 					stream={roleStream.stream}

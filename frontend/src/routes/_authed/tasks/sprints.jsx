@@ -6,11 +6,13 @@ import { useCollection } from "hooks/useCollection";
 import { createRecord, updateRecord } from "lib/records";
 
 export const Route = createFileRoute("/_authed/tasks/sprints")({
-	head: () => ({ meta: [{ title: "Спринты — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Спринты - GoDevFlow" }] }),
 	component: SprintsPage,
 });
 function SprintsPage() {
-	const { items: sprints, reload } = useCollection("Sprint", { sort: "-created_date" });
+	const { items: sprints, reload } = useCollection("Sprint", {
+		sort: "-created_date",
+	});
 	const { items: tasks } = useCollection("Task");
 	const [busy, setBusy] = useState(false);
 	const createSprint = async () => {
@@ -21,7 +23,9 @@ function SprintsPage() {
 				status: "planning",
 				goal: "Новая цель команды",
 				start_date: new Date().toISOString().slice(0, 10),
-				end_date: new Date(Date.now() + 12096e5).toISOString().slice(0, 10),
+				end_date: new Date(Date.now() + 12096e5)
+					.toISOString()
+					.slice(0, 10),
 			});
 			await reload();
 		} finally {
@@ -47,17 +51,23 @@ function SprintsPage() {
 			</div>
 			<div className="grid gap-3 lg:grid-cols-2">
 				{sprints.map((sprint) => {
-					const count = tasks.filter((task) => task.sprint === sprint.name).length;
+					const count = tasks.filter(
+						(task) => task.sprint === sprint.name,
+					).length;
 					return (
 						<section key={sprint.id} className="panel p-4">
 							<div className="flex items-start justify-between gap-2">
 								<div>
 									<span
 										className={
-											sprint.status === "active" ? "chip-ok" : "chip-idle"
+											sprint.status === "active"
+												? "chip-ok"
+												: "chip-idle"
 										}
 									>
-										{sprint.status === "active" ? "Активный" : "Планирование"}
+										{sprint.status === "active"
+											? "Активный"
+											: "Планирование"}
 									</span>
 									<h3 className="mt-2 text-[14px] font-semibold">
 										{sprint.name}
@@ -71,7 +81,7 @@ function SprintsPage() {
 							<div className="mt-4 flex flex-wrap gap-3 text-[10.5px] text-muted-foreground">
 								<span>
 									<CalendarRange className="mr-1 inline h-3 w-3" />
-									{sprint.start_date} — {sprint.end_date}
+									{sprint.start_date} - {sprint.end_date}
 								</span>
 								<span>{count} задач</span>
 							</div>

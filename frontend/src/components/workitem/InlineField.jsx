@@ -26,7 +26,9 @@ export function InlineSelect({
 	const current = options.find((option) => option.value === (value ?? ""));
 	const visible =
 		searchable && query
-			? options.filter((option) => option.label.toLowerCase().includes(query.toLowerCase()))
+			? options.filter((option) =>
+					option.label.toLowerCase().includes(query.toLowerCase()),
+				)
 			: options;
 	return (
 		<Menu.Root onOpenChange={(open) => !open && setQuery("")}>
@@ -39,7 +41,11 @@ export function InlineSelect({
 					{renderValue ? (
 						renderValue(current)
 					) : (
-						<span className={cn(!current && "text-[var(--ds-text-subtlest)]")}>
+						<span
+							className={cn(
+								!current && "text-[var(--ds-text-subtlest)]",
+							)}
+						>
 							{current?.label || placeholder}
 						</span>
 					)}
@@ -62,15 +68,22 @@ export function InlineSelect({
 								<input
 									autoFocus
 									value={query}
-									onChange={(event) => setQuery(event.target.value)}
-									onKeyDown={(event) => event.stopPropagation()}
+									onChange={(event) =>
+										setQuery(event.target.value)
+									}
+									onKeyDown={(event) =>
+										event.stopPropagation()
+									}
 									placeholder="Поиск"
 									className="gdf-bare h-full min-w-0 flex-1 border-0 bg-transparent p-0 text-[14px] outline-none"
 								/>
 							</label>
 						</div>
 					)}
-					<Menu.RadioGroup value={value ?? ""} onValueChange={onChange}>
+					<Menu.RadioGroup
+						value={value ?? ""}
+						onValueChange={onChange}
+					>
 						{visible.map((option) => (
 							<Menu.RadioItem
 								key={option.value}
@@ -100,7 +113,10 @@ export function InlineSelect({
 export function PersonSelect({ label, value, members, onChange }) {
 	const options = [
 		{ value: "", label: "Не назначено" },
-		...members.map((member) => ({ value: member.name, label: member.name })),
+		...members.map((member) => ({
+			value: member.name,
+			label: member.name,
+		})),
 	];
 	if (value && !members.some((member) => member.name === value))
 		options.push({ value, label: value });
@@ -122,7 +138,11 @@ export function PersonSelect({ label, value, members, onChange }) {
 			renderValue={(current) => (
 				<span className="flex items-center gap-2">
 					<Avatar name={current?.value} size={24} />
-					<span className={cn(!current?.value && "text-[var(--ds-text-subtlest)]")}>
+					<span
+						className={cn(
+							!current?.value && "text-[var(--ds-text-subtlest)]",
+						)}
+					>
 						{current?.label || "Не назначено"}
 					</span>
 				</span>
@@ -165,11 +185,14 @@ export function InlineText({
 				onClick={() => setEditing(true)}
 				className={cn(
 					"ds-inline-trigger",
-					multiline && "items-start whitespace-pre-line py-1.5 text-left",
+					multiline &&
+						"items-start whitespace-pre-line py-1.5 text-left",
 					className,
 				)}
 			>
-				<span className={cn(!value && "text-[var(--ds-text-subtlest)]")}>
+				<span
+					className={cn(!value && "text-[var(--ds-text-subtlest)]")}
+				>
 					{display(value, type) || placeholder}
 				</span>
 			</button>
@@ -188,16 +211,28 @@ export function InlineText({
 				onBlur={multiline ? undefined : commit}
 				onKeyDown={(event) => {
 					if (event.key === "Escape") cancel();
-					if (event.key === "Enter" && !multiline) event.currentTarget.blur();
+					if (event.key === "Enter" && !multiline)
+						event.currentTarget.blur();
 				}}
-				className={cn("w-full text-[14px]", multiline && "py-2 leading-relaxed")}
+				className={cn(
+					"w-full text-[14px]",
+					multiline && "py-2 leading-relaxed",
+				)}
 			/>
 			{multiline && (
 				<div className="mt-2 flex gap-2">
-					<button type="button" onClick={commit} className="ds-btn ds-btn-primary">
+					<button
+						type="button"
+						onClick={commit}
+						className="ds-btn ds-btn-primary"
+					>
 						Сохранить
 					</button>
-					<button type="button" onClick={cancel} className="ds-btn ds-btn-subtle">
+					<button
+						type="button"
+						onClick={cancel}
+						className="ds-btn ds-btn-subtle"
+					>
 						Отмена
 					</button>
 				</div>
@@ -212,7 +247,11 @@ function display(value, type) {
 		const date = new Date(value);
 		return Number.isNaN(date.getTime())
 			? value
-			: date.toLocaleDateString("ru-RU", { day: "numeric", month: "short", year: "numeric" });
+			: date.toLocaleDateString("ru-RU", {
+					day: "numeric",
+					month: "short",
+					year: "numeric",
+				});
 	}
 	return value;
 }

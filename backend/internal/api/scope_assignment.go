@@ -7,6 +7,7 @@ func (a *API) validScopeAssignment(ctx context.Context, entity string, data map[
 		if _, restricted := scope[marker]; !restricted {
 			continue
 		}
+
 		if _, supplied := data[field]; supplied && !a.itemInScope(ctx, entity, data, scope) {
 			return false
 		}

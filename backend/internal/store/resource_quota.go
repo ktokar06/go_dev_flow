@@ -15,6 +15,7 @@ func (p *Postgres) ReserveResource(ctx context.Context, kind string, bytes int64
 func (p *Postgres) ReleaseResource(id string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
+
 	if _, err := p.Pool.ExecContext(ctx, `select release_resource($1)`, id); err != nil {
 		slog.Error("resource lease release failed", "error", err)
 	}

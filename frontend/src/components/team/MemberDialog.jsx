@@ -23,7 +23,8 @@ export default function MemberDialog({ onOpenChange, onCreated }) {
 	const [form, setForm] = useState(EMPTY);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
-	const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+	const set = (key) => (event) =>
+		setForm({ ...form, [key]: event.target.value });
 
 	const submit = async (event) => {
 		event.preventDefault();
@@ -114,7 +115,10 @@ export default function MemberDialog({ onOpenChange, onCreated }) {
 					</Field>
 				</div>
 				{error && (
-					<p role="alert" className="text-sm text-red-600 sm:col-span-2">
+					<p
+						role="alert"
+						className="text-sm text-red-600 sm:col-span-2"
+					>
 						{error}
 					</p>
 				)}
@@ -126,7 +130,10 @@ export default function MemberDialog({ onOpenChange, onCreated }) {
 					>
 						Отмена
 					</ActionButton>
-					<ActionButton type="submit" disabled={busy || !form.name.trim()}>
+					<ActionButton
+						type="submit"
+						disabled={busy || !form.name.trim()}
+					>
 						{busy ? "Сохраняем…" : "Добавить участника"}
 					</ActionButton>
 				</div>

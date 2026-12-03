@@ -18,6 +18,7 @@ func (p *Postgres) WithInviteTransaction(ctx context.Context, run func(usecase.I
 	if err != nil {
 		return err
 	}
+
 	defer closer.Rollback("sql transaction", tx.Rollback)
 
 	if err = run(&inviteTransaction{tx: tx}); err != nil {
@@ -52,6 +53,7 @@ func (t *inviteTransaction) EnsureMember(ctx context.Context, userID, email stri
 	if err := t.tx.QueryRowxContext(ctx, `insert into team_members(name,email,role) values($1,$2,'Участник команды') returning id`, name, email).Scan(&id); err != nil {
 		return "", err
 	}
+
 	_, err := t.tx.ExecContext(ctx, `update users set member_id=$2 where id=$1`, userID, id)
 
 	return id, err

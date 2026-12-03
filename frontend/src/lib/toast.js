@@ -7,10 +7,12 @@ export function subscribeToasts(listener) {
 	listeners.add(listener);
 	return () => listeners.delete(listener);
 }
+
 export function dismissToast(id) {
 	messages = messages.filter((message) => message.id !== id);
 	emit();
 }
+
 function show(kind, text, options = {}) {
 	const id = crypto.randomUUID();
 	messages = [...messages, { id, kind, text, ...options }];

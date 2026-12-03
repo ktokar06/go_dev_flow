@@ -37,12 +37,20 @@ export default function WorkspaceSwitcher() {
 				<Menu.Content align="start" className="w-72">
 					<Menu.RadioGroup
 						value={user?.workspace?.id || ""}
-						onValueChange={(id) => id !== user?.workspace?.id && change(id)}
+						onValueChange={(id) =>
+							id !== user?.workspace?.id && change(id)
+						}
 					>
 						{user?.workspaces?.map((item) => (
-							<Menu.RadioItem key={item.id} value={item.id} className="gdf-menu-item">
+							<Menu.RadioItem
+								key={item.id}
+								value={item.id}
+								className="gdf-menu-item"
+							>
 								<span className="min-w-0 flex-1 truncate">
-									{item.type === "personal" ? "Личное: " : "Компания: "}
+									{item.type === "personal"
+										? "Личное: "
+										: "Компания: "}
 									{item.name}
 								</span>
 								<Menu.ItemIndicator>

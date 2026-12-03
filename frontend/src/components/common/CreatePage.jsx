@@ -4,7 +4,14 @@ import PageHeader from "components/common/PageHeader";
 import { useAuth } from "lib/AuthContext";
 import { hasPermission } from "lib/roles";
 
-export default function CreatePage({ title, back, search, permission, children: Form, ...props }) {
+export default function CreatePage({
+	title,
+	back,
+	search,
+	permission,
+	children: Form,
+	...props
+}) {
 	const navigate = useNavigate();
 	const { user } = useAuth();
 	const leave = () => navigate({ to: back, search });

@@ -13,6 +13,7 @@ func (p *Postgres) AuthorizationPolicy(ctx context.Context) (*authz.Policy, erro
 	if err != nil {
 		return nil, err
 	}
+
 	permissions, err := p.permissions(ctx)
 
 	if err != nil {
@@ -28,6 +29,7 @@ func (p *Postgres) roles(ctx context.Context) ([]authz.Role, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	defer closer.Close("sql rows", rows)
 	result := []authz.Role{}
 
@@ -37,6 +39,7 @@ func (p *Postgres) roles(ctx context.Context) ([]authz.Role, error) {
 		if err := rows.Scan(&role.Name, &role.Stream); err != nil {
 			return nil, err
 		}
+
 		result = append(result, role)
 	}
 
@@ -49,6 +52,7 @@ func (p *Postgres) permissions(ctx context.Context) ([]authz.Permission, error) 
 	if err != nil {
 		return nil, err
 	}
+
 	defer closer.Close("sql rows", rows)
 	result := []authz.Permission{}
 
@@ -58,6 +62,7 @@ func (p *Postgres) permissions(ctx context.Context) ([]authz.Permission, error) 
 		if err := rows.Scan(&permission.Role, &permission.Permission); err != nil {
 			return nil, err
 		}
+
 		result = append(result, permission)
 	}
 

@@ -19,6 +19,7 @@ func Open(ctx context.Context, address string) (*Redis, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	options.DialTimeout = 2 * time.Second
 	options.ReadTimeout = time.Second
 	options.WriteTimeout = time.Second
@@ -30,6 +31,7 @@ func Open(ctx context.Context, address string) (*Redis, error) {
 		if closeErr := client.Close(); closeErr != nil {
 			return nil, closeErr
 		}
+
 		return nil, err
 	}
 

@@ -19,6 +19,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusUnauthorized, "unauthorized")
 		return
 	}
+
 	userID := claims["sub"]
 	id := strings.Trim(strings.TrimPrefix(r.URL.Path, "/notifications"), "/")
 	const scope = ` from notifications n left join notification_states s on s.notification_id=n.id and s.user_id=$1
@@ -33,9 +34,11 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 				writeStoreError(w, err)
 				return
 			}
+
 			writeJSON(w, 200, raw)
 			return
 		}
+
 		var total int
 
 		if err = a.postgres.Pool.QueryRowxContext(r.Context(), `select count(*)`+scope, userID).Scan(&total); err != nil {
@@ -47,11 +50,13 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 200, map[string]int{"count": total})
 			return
 		}
+
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 
 		if page < 1 {
 			page = 1
 		}
+
 		size, _ := strconv.Atoi(r.URL.Query().Get("page_size"))
 
 		if size < 1 {
@@ -65,16 +70,19 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 		if size > 500 {
 			size = 500
 		}
+
 		if page-1 > math.MaxInt/size {
 			writeError(w, statusBadRequest, "page is too large")
 			return
 		}
+
 		rows, err := a.postgres.Pool.QueryxContext(r.Context(), `select to_jsonb(n)||jsonb_build_object('read',coalesce(s.read,false))`+scope+` order by n.created_date desc,n.id limit $2 offset $3`, userID, size, (page-1)*size)
 
 		if err != nil {
 			writeInternalError(w, err)
 			return
 		}
+
 		defer closer.Close("sql rows", rows)
 		items := []json.RawMessage{}
 
@@ -85,6 +93,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 				writeInternalError(w, err)
 				return
 			}
+
 			items = append(items, raw)
 		}
 
@@ -92,6 +101,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 			writeInternalError(w, err)
 			return
 		}
+
 		writeJSON(w, 200, dto.PageResponse{Items: items, Total: total, Page: page, PageSize: size})
 		return
 	}
@@ -103,12 +113,14 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusBadRequest, "invalid JSON")
 			return
 		}
+
 		title, _ := data["title"].(string)
 
 		if strings.TrimSpace(title) == "" {
 			writeError(w, statusValidationError, "title is required")
 			return
 		}
+
 		item, err := a.postgres.Save(r.Context(), "notifications", "", map[string]any{"title": title, "body": data["body"], "type": data["type"], "href": data["href"], "user_id": userID, "read": false}, true)
 
 		if err != nil {
@@ -119,6 +131,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 		if id, ok := item["id"].(string); ok {
 			a.audit(r.Context(), claims, "create", "notifications", id)
 		}
+
 		writeJSON(w, 201, item)
 		return
 	}
@@ -132,6 +145,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusNotFound, "record not found")
 		return
 	}
+
 	var exists bool
 
 	if err = a.postgres.Pool.QueryRowxContext(r.Context(), `select exists(select 1`+scope+` and n.id::text=$2)`, userID, id).Scan(&exists); err != nil {
@@ -143,6 +157,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 		writeError(w, statusNotFound, "record not found")
 		return
 	}
+
 	read, hidden := false, r.Method == http.MethodDelete
 
 	if !hidden {
@@ -152,6 +167,7 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 			writeError(w, statusBadRequest, "invalid JSON")
 			return
 		}
+
 		var ok bool
 		read, ok = data["read"].(bool)
 
@@ -160,26 +176,32 @@ func (a *API) notifications(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+
 	result, err := a.postgres.Pool.ExecContext(r.Context(), `insert into notification_states(notification_id,user_id,read,hidden) select id,$2,$3,$4 from notifications where id=$1 and (user_id=$2 or user_id is null) on conflict(notification_id,user_id) do update set read=excluded.read,hidden=excluded.hidden`, id, userID, read, hidden)
 
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
+
 	count, err := result.RowsAffected()
+
 	if err != nil {
 		writeInternalError(w, err)
 		return
 	}
+
 	if count == 0 {
 		writeError(w, statusNotFound, "record not found")
 		return
 	}
+
 	a.audit(r.Context(), claims, "state", "notifications", id)
 
 	if hidden {
 		w.WriteHeader(204)
 		return
 	}
+
 	writeJSON(w, 200, map[string]any{"id": id, "read": read})
 }

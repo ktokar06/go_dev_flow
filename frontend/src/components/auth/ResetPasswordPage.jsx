@@ -48,7 +48,10 @@ export function ResetPasswordPage() {
 			}
 		>
 			{done ? (
-				<p role="status" className="text-center text-sm text-foreground">
+				<p
+					role="status"
+					className="text-center text-sm text-foreground"
+				>
 					Пароль обновлён. Теперь можно войти с новым паролем.
 				</p>
 			) : (

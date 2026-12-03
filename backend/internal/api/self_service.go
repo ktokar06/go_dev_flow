@@ -12,6 +12,7 @@ func (a *API) selfService(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
+
 	userID := claimString(claims, "sub")
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/me/"), "/"), "/")
 
@@ -19,6 +20,7 @@ func (a *API) selfService(w http.ResponseWriter, r *http.Request) {
 		a.teamDirection(w, r, userID, parts[1])
 		return
 	}
+
 	writeError(w, http.StatusNotFound, "not found")
 }
 

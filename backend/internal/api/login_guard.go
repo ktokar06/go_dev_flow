@@ -59,6 +59,7 @@ func (g *LoginGuard) Fail(email string) {
 	if attempt.started.IsZero() || time.Since(attempt.started) >= loginLockWindow {
 		attempt = loginAttempt{started: time.Now()}
 	}
+
 	attempt.failures++
 	g.attempts[key] = attempt
 }

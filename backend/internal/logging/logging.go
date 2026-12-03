@@ -20,15 +20,19 @@ func New(level, path string) (*slog.Logger, io.Closer, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0750); err != nil {
 		return nil, nil, err
 	}
+
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
 
 	if err != nil {
 		return nil, nil, err
 	}
+
 	info, err := file.Stat()
+
 	if err != nil {
 		return nil, nil, errors.Join(err, file.Close())
 	}
+
 	writer := &rotatingFile{file: file, path: path, size: info.Size()}
 	var l slog.Level
 
@@ -62,6 +66,7 @@ func (w *responseWriter) WriteHeader(status int) {
 	if w.status != 0 {
 		return
 	}
+
 	w.status = status
 	w.ResponseWriter.WriteHeader(status)
 }
@@ -102,6 +107,7 @@ func (w *responseWriter) Write(data []byte) (int, error) {
 	if w.status == 0 {
 		w.status = http.StatusOK
 	}
+
 	n, err := w.ResponseWriter.Write(data)
 	w.bytes += n
 
@@ -116,6 +122,7 @@ func Middleware(logger *slog.Logger, next http.Handler) http.Handler {
 		if _, err := uuid.Parse(id); err != nil {
 			id = uuid.NewString()
 		}
+
 		w.Header().Set("X-Request-ID", id)
 		started := time.Now()
 		rw := &responseWriter{ResponseWriter: w}
@@ -132,6 +139,7 @@ func Middleware(logger *slog.Logger, next http.Handler) http.Handler {
 			if rw.status == 0 {
 				rw.status = http.StatusOK
 			}
+
 			level := slog.LevelInfo
 
 			if rw.status >= http.StatusInternalServerError {

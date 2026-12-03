@@ -14,6 +14,7 @@ func (a *API) acceptInvite(w http.ResponseWriter, r *http.Request, token string)
 		writeError(w, statusUnauthorized, "unauthorized")
 		return
 	}
+
 	userID := claimString(claims, "sub")
 	email := claimString(claims, "email")
 	workspace, err := a.postgres.AcceptWorkspaceInvite(r.Context(), userID, email, token)

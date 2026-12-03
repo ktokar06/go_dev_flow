@@ -10,7 +10,12 @@ const VARIANTS = {
 	destructive: "ds-btn-danger",
 };
 
-export default function ActionButton({ variant = "primary", size = "md", className, ...props }) {
+export default function ActionButton({
+	variant = "primary",
+	size = "md",
+	className,
+	...props
+}) {
 	return (
 		<button
 			type="button"

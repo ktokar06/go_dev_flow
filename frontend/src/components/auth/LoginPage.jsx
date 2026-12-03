@@ -28,7 +28,8 @@ export function LoginPage() {
 			navigate({ to: safeReturnTo(search) });
 		} catch (err) {
 			setError(
-				err?.status === 401 || /invalid credentials/i.test(err?.message || "")
+				err?.status === 401 ||
+					/invalid credentials/i.test(err?.message || "")
 					? "Неверная почта или пароль. Проверьте раскладку и Caps Lock."
 					: err?.status
 						? "Сервер не смог выполнить вход. Попробуйте ещё раз."
@@ -98,7 +99,11 @@ export function LoginPage() {
 						<button
 							type="button"
 							onClick={() => setShowPassword((value) => !value)}
-							aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+							aria-label={
+								showPassword
+									? "Скрыть пароль"
+									: "Показать пароль"
+							}
 							className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
 						>
 							{showPassword ? (
@@ -110,11 +115,19 @@ export function LoginPage() {
 					</div>
 				</div>
 				{error && (
-					<p id="login-error" role="alert" className="gdf-error-text text-[13px]">
+					<p
+						id="login-error"
+						role="alert"
+						className="gdf-error-text text-[13px]"
+					>
 						{error}
 					</p>
 				)}
-				<Button type="submit" className="h-11 w-full font-medium" disabled={loading}>
+				<Button
+					type="submit"
+					className="h-11 w-full font-medium"
+					disabled={loading}
+				>
 					{loading ? "Входим…" : "Войти"}
 				</Button>
 			</form>

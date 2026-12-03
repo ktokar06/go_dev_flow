@@ -4,7 +4,11 @@ import { STREAM } from "lib/labels";
 export default function StreamToggle({ own, stream, onChange }) {
 	if (!own) return null;
 	return (
-		<div role="group" aria-label="Направление" className="flex items-center gap-1">
+		<div
+			role="group"
+			aria-label="Направление"
+			className="flex items-center gap-1"
+		>
 			<button
 				type="button"
 				aria-pressed={stream === own}

@@ -11,10 +11,13 @@ func (p *Postgres) OpenRuntime(ctx context.Context, url string) error {
 	if url == "" {
 		return errors.New("RUNTIME_DATABASE_URL is required")
 	}
+
 	runtime, err := NewPostgres(ctx, url)
+
 	if err != nil {
 		return err
 	}
+
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	var unsafe bool
@@ -28,13 +31,17 @@ func (p *Postgres) OpenRuntime(ctx context.Context, url string) error {
 	 or has_schema_privilege(current_user,'public','CREATE')
 	 or has_table_privilege(current_user,'deployment_limits','UPDATE')
 	 or not pg_has_role(current_user,'gdf_runtime','MEMBER')`)
+
 	if err != nil || unsafe {
 		runtime.Close()
+
 		if err != nil {
 			return err
 		}
+
 		return errors.New("runtime database login has unsafe privileges")
 	}
+
 	p.Runtime = runtime.Pool.(*sqlx.DB)
 	return nil
 }

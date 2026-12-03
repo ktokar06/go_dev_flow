@@ -22,6 +22,7 @@ func (p *Postgres) GetProfile(ctx context.Context, userID string) (Profile, erro
 	if err != nil {
 		return profile, err
 	}
+
 	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &profile.Metadata); err != nil {
 			return profile, fmt.Errorf("decode profile metadata: %w", err)
@@ -37,6 +38,7 @@ func (p *Postgres) SaveProfile(ctx context.Context, profile Profile) (Profile, e
 	if err != nil {
 		return profile, err
 	}
+
 	_, err = p.Pool.ExecContext(ctx, `insert into user_profiles (user_id, photo_uri, metadata, updated_at) values ($1, nullif($2,''), $3::jsonb, now())
 		on conflict (user_id) do update set photo_uri = excluded.photo_uri, metadata = excluded.metadata, updated_at = now()`, profile.UserID, profile.PhotoURI, string(raw))
 

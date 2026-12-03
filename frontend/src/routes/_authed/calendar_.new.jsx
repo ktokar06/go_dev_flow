@@ -5,7 +5,7 @@ import MeetingDialog from "components/calendar/MeetingDialog";
 import { useCollection } from "hooks/useCollection";
 
 export const Route = createFileRoute("/_authed/calendar_/new")({
-	head: () => ({ meta: [{ title: "Новая встреча — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Новая встреча - GoDevFlow" }] }),
 	validateSearch: (search) => ({
 		date:
 			typeof search.date === "string" &&
@@ -24,6 +24,7 @@ function NewMeeting() {
 		<CreatePage
 			title="Новая встреча"
 			back="/calendar"
+			search={{ date: date || format(new Date(), "yyyy-MM-dd") }}
 			projects={projects}
 			defaultDate={date || format(new Date(), "yyyy-MM-dd")}
 		>

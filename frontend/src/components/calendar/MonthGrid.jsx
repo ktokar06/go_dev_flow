@@ -15,19 +15,33 @@ import { cn } from "lib/utils";
 
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
-export default function MonthGrid({ month, today, selected, meetings, onSelect, onChangeMonth }) {
+export default function MonthGrid({
+	month,
+	today,
+	selected,
+	meetings,
+	onSelect,
+	onChangeMonth,
+}) {
 	const days = eachDayOfInterval({
 		start: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }),
 		end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }),
 	});
 
 	return (
-		<section className="panel p-4">
+		<section className="panel min-w-0 p-4" aria-label="Календарь месяца">
 			<div className="flex items-center justify-between gap-2">
 				<h2 className="text-[15px] font-semibold capitalize">
 					{format(month, "LLLL yyyy")}
 				</h2>
 				<div className="flex items-center gap-1">
+					<button
+						type="button"
+						className="min-h-11 px-2 text-sm"
+						onClick={() => onSelect(today)}
+					>
+						Сегодня
+					</button>
 					<button
 						type="button"
 						aria-label="Предыдущий месяц"
@@ -59,7 +73,9 @@ export default function MonthGrid({ month, today, selected, meetings, onSelect, 
 
 				{days.map((day) => {
 					const key = format(day, "yyyy-MM-dd");
-					const dayMeetings = meetings.filter((meeting) => meeting.date === key);
+					const dayMeetings = meetings.filter(
+						(meeting) => meeting.date === key,
+					);
 					const isSelected = selected && isSameDay(day, selected);
 					const isToday = today && isSameDay(day, today);
 
@@ -67,15 +83,15 @@ export default function MonthGrid({ month, today, selected, meetings, onSelect, 
 						<button
 							key={key}
 							type="button"
+							aria-label={format(day, "d MMMM yyyy")}
+							aria-pressed={Boolean(isSelected)}
+							aria-current={isToday ? "date" : undefined}
 							onClick={() => onSelect(day)}
 							className={cn(
-								"min-h-[76px] rounded-lg border p-1.5 text-left transition sm:min-h-[96px]",
+								"calendar-day min-w-0 min-h-[76px] rounded-lg border p-1.5 text-left sm:min-h-[96px]",
 								isSameMonth(day, month)
 									? "border-border/70 bg-card"
 									: "border-transparent bg-muted/20",
-								isSelected
-									? "border-foreground/40 ring-1 ring-foreground/15"
-									: "hover:border-foreground/20",
 							)}
 						>
 							<span
@@ -84,7 +100,9 @@ export default function MonthGrid({ month, today, selected, meetings, onSelect, 
 									isSameMonth(day, month)
 										? "text-foreground/80"
 										: "text-muted-foreground/50",
-									isToday && "bg-foreground font-semibold text-background",
+									isToday && "font-bold",
+									isSelected &&
+										"calendar-selected font-semibold",
 								)}
 							>
 								{format(day, "d")}

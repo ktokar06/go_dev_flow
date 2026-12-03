@@ -20,7 +20,10 @@ import { formatDate } from "lib/format";
 import { cn } from "lib/utils";
 
 const TITLES = {
-	readiness: { title: "Готовность релиза", hint: "Релиз, Quality Gate и путь до Production." },
+	readiness: {
+		title: "Готовность релиза",
+		hint: "Релиз, Quality Gate и путь до Production.",
+	},
 	tasks: {
 		title: "Задачи в работе",
 		hint: "Что прямо сейчас в разработке, на ревью и в тестировании.",
@@ -29,7 +32,10 @@ const TITLES = {
 		title: "Открытые дефекты",
 		hint: "Все незакрытые дефекты с критичностью и исполнителем.",
 	},
-	load: { title: "Загрузка команды", hint: "Загруженность, состояние и трудности сотрудников." },
+	load: {
+		title: "Загрузка команды",
+		hint: "Загруженность, состояние и трудности сотрудников.",
+	},
 };
 
 const GATE = {
@@ -61,7 +67,9 @@ export default function KpiDetailDialog({
 		<Dialog open={Boolean(metric)} onOpenChange={onOpenChange}>
 			<DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-[660px]">
 				<DialogHeader>
-					<DialogTitle className="pr-6 text-left text-[17px]">{meta.title}</DialogTitle>
+					<DialogTitle className="pr-6 text-left text-[17px]">
+						{meta.title}
+					</DialogTitle>
 					<DialogDescription className="text-left text-[11.5px]">
 						{meta.hint}
 					</DialogDescription>
@@ -77,21 +85,29 @@ export default function KpiDetailDialog({
 											{release.project_name || "Проект"}
 										</p>
 										<p className="mt-1 text-[13px] font-semibold">
-											{release.name || "Релиз"} · {release.version}
+											{release.name || "Релиз"} ·{" "}
+											{release.version}
 										</p>
 									</div>
-									<StatusChip map={RELEASE_STATUS} value={release.status} />
+									<StatusChip
+										map={RELEASE_STATUS}
+										value={release.status}
+									/>
 								</div>
 								<ProgressBar
 									className="mt-3"
 									value={release.readiness ?? 0}
-									tone={(release.readiness ?? 0) >= 100 ? "ok" : "warn"}
+									tone={
+										(release.readiness ?? 0) >= 100
+											? "ok"
+											: "warn"
+									}
 									label="Готовность"
 									hint={`${release.readiness ?? 0}%`}
 								/>
 								<p className="mt-1.5 text-[10.5px] text-muted-foreground">
-									Цель: {formatDate(release.target_date)} · среда{" "}
-									{release.environment || "production"}
+									Цель: {formatDate(release.target_date)} ·
+									среда {release.environment || "production"}
 								</p>
 								<Link
 									to="/releases/$releaseId"
@@ -111,7 +127,9 @@ export default function KpiDetailDialog({
 								) : (
 									<ul className="mt-1.5 space-y-1">
 										{checks.map((check, index) => {
-											const gate = GATE[check.status] || GATE.pending;
+											const gate =
+												GATE[check.status] ||
+												GATE.pending;
 											return (
 												<li
 													key={`${check.label}-${index}`}
@@ -163,8 +181,11 @@ export default function KpiDetailDialog({
 												{task.title}
 											</span>
 											<span className="block truncate text-[10px] text-muted-foreground">
-												{task.project_name || "без проекта"} ·{" "}
-												{task.assignee_name || "не назначена"}
+												{task.project_name ||
+													"без проекта"}{" "}
+												·{" "}
+												{task.assignee_name ||
+													"не назначена"}
 												{task.due_date
 													? ` · до ${formatDate(task.due_date)}`
 													: ""}
@@ -198,8 +219,11 @@ export default function KpiDetailDialog({
 												{defect.title}
 											</span>
 											<span className="block truncate text-[10px] text-muted-foreground">
-												{defect.project_name || "без проекта"} ·{" "}
-												{defect.assignee_name || "не назначен"}
+												{defect.project_name ||
+													"без проекта"}{" "}
+												·{" "}
+												{defect.assignee_name ||
+													"не назначен"}
 											</span>
 										</span>
 										<StatusChip
@@ -229,7 +253,10 @@ export default function KpiDetailDialog({
 									className="rounded-lg border border-border/70 px-2.5 py-2"
 								>
 									<div className="flex items-center gap-2">
-										<MemberAvatar member={member} size="sm" />
+										<MemberAvatar
+											member={member}
+											size="sm"
+										/>
 										<Link
 											to="/team/$memberId"
 											params={{ memberId: member.id }}
@@ -240,7 +267,8 @@ export default function KpiDetailDialog({
 										<span
 											className={cn(
 												"num shrink-0 text-[11px]",
-												(member.load ?? 0) > 100 && "status-danger-text",
+												(member.load ?? 0) > 100 &&
+													"status-danger-text",
 											)}
 										>
 											{member.load ?? 0}%
@@ -261,7 +289,9 @@ export default function KpiDetailDialog({
 														? "status-warning"
 														: "status-success",
 											)}
-											style={{ width: `${Math.min(member.load ?? 0, 100)}%` }}
+											style={{
+												width: `${Math.min(member.load ?? 0, 100)}%`,
+											}}
 										/>
 									</div>
 									{member.note && (

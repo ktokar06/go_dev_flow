@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { defineRoute as createFileRoute, useNavigate } from "lib/navigation";
-import { addMonths, format, isSameDay, startOfMonth } from "lib/dates";
+import { format, isSameDay, isValid, parseISO, startOfMonth } from "lib/dates";
 import { CalendarDays, Clock, Plus, Trash2, Users } from "components/ui/icons";
 import PageHeader from "components/common/PageHeader";
 import ActionButton from "components/common/ActionButton";
@@ -15,37 +15,71 @@ import { deleteRecord } from "lib/records";
 import { MEETING_TYPE } from "lib/labels";
 
 export const Route = createFileRoute("/_authed/calendar")({
-	head: () => ({ meta: [{ title: "Календарь встреч — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Календарь встреч - GoDevFlow" }] }),
+	validateSearch: (search) => ({
+		date:
+			typeof search.date === "string" &&
+			/^\d{4}-\d{2}-\d{2}$/.test(search.date) &&
+			isValid(parseISO(search.date))
+				? search.date
+				: undefined,
+	}),
 	component: CalendarPage,
 });
 
 function CalendarPage() {
 	const navigate = useNavigate();
 	const today = useToday();
-	const [offset, setOffset] = useState(0);
-	const [selected, setSelected] = useState(null);
+	const { date } = Route.useSearch();
 	const [detail, setDetail] = useState(null);
 	const [upcomingOpen, setUpcomingOpen] = useState(false);
 
-	const { items: meetings, loading, reload } = useCollection("Meeting", { sort: "date" });
+	const [actionError, setActionError] = useState("");
+	const [removing, setRemoving] = useState("");
+	const {
+		items: meetings,
+		loading,
+		error,
+		reload,
+	} = useCollection("Meeting", { sort: "date" });
 
-	const month = today ? addMonths(startOfMonth(today), offset) : null;
-	const selectedDay = selected || today;
+	const selectedDay = date ? parseISO(date) : today;
+	const month = selectedDay ? startOfMonth(selectedDay) : null;
+	const selectDay = (day) => {
+		navigate({
+			to: "/calendar",
+			search: { date: format(day, "yyyy-MM-dd") },
+			replace: true,
+		});
+	};
 	const dayKey = selectedDay ? format(selectedDay, "yyyy-MM-dd") : "";
 	const dayMeetings = meetings
 		.filter((meeting) => meeting.date === dayKey)
 		.sort((a, b) => (a.start_time || "").localeCompare(b.start_time || ""));
 
 	const upcoming = meetings
-		.filter((meeting) => meeting.date >= (today ? format(today, "yyyy-MM-dd") : ""))
+		.filter(
+			(meeting) =>
+				meeting.date >= (today ? format(today, "yyyy-MM-dd") : ""),
+		)
 		.slice(0, 5);
 
 	const remove = async (meeting) => {
-		await deleteRecord("Meeting", meeting.id);
-		await reload();
+		if (removing) return;
+		setRemoving(meeting.id);
+		setActionError("");
+		try {
+			await deleteRecord("Meeting", meeting.id);
+			await reload();
+		} catch (reason) {
+			setActionError(reason.message || "Не удалось удалить встречу.");
+		} finally {
+			setRemoving("");
+		}
 	};
 
-	if (!month) return <div className="h-72 animate-pulse rounded-2xl bg-muted/60" />;
+	if (!month)
+		return <div className="h-72 animate-pulse rounded-2xl bg-muted/60" />;
 
 	return (
 		<div className="space-y-5">
@@ -55,38 +89,51 @@ function CalendarPage() {
 				description="Синки, ревью, один-на-один с лидом и демо: расписание команды в одном месте."
 			>
 				<ActionButton
-					onClick={() => navigate({ to: "/calendar/new", search: { date: dayKey } })}
+					onClick={() =>
+						navigate({
+							to: "/calendar/new",
+							search: { date: dayKey },
+						})
+					}
 				>
 					<Plus className="h-3.5 w-3.5" />
 					Добавить встречу
 				</ActionButton>
 			</PageHeader>
 
+			{(error || actionError) && (
+				<p role="alert" className="text-sm text-destructive">
+					{actionError || error.message}
+				</p>
+			)}
 			<div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 				<MonthGrid
 					month={month}
 					today={today}
 					selected={selectedDay}
 					meetings={meetings}
-					onSelect={setSelected}
-					onChangeMonth={(next) =>
-						setOffset(
-							Math.round((next - startOfMonth(today)) / (1000 * 60 * 60 * 24 * 30)),
-						)
-					}
+					onSelect={selectDay}
+					onChangeMonth={(next) => selectDay(startOfMonth(next))}
 				/>
 
 				<div className="space-y-4">
 					<section className="panel p-4">
 						<div className="flex items-center justify-between">
-							<h3 className="text-[13px] font-semibold">
+							<h3
+								aria-live="polite"
+								className="text-[13px] font-semibold"
+							>
 								{selectedDay
 									? format(selectedDay, "d MMMM, EEEE")
 									: "День"}
 							</h3>
-							{today && selectedDay && isSameDay(selectedDay, today) && (
-								<span className="chip-ok px-1.5 py-0.5 text-[9.5px]">Сегодня</span>
-							)}
+							{today &&
+								selectedDay &&
+								isSameDay(selectedDay, today) && (
+									<span className="chip-ok px-1.5 py-0.5 text-[9.5px]">
+										Сегодня
+									</span>
+								)}
 						</div>
 
 						{loading ? (
@@ -112,7 +159,9 @@ function CalendarPage() {
 										<div className="flex items-start justify-between gap-2">
 											<button
 												type="button"
-												onClick={() => setDetail(meeting)}
+												onClick={() =>
+													setDetail(meeting)
+												}
 												aria-label={`Открыть встречу ${meeting.title}`}
 												className="min-w-0 flex-1 text-left transition hover:text-accent"
 											>
@@ -122,12 +171,17 @@ function CalendarPage() {
 												<span className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
 													<span className="num inline-flex items-center gap-1">
 														<Clock className="h-3 w-3" />
-														{meeting.start_time} · {meeting.duration}{" "}
-														мин
+														{meeting.start_time} ·{" "}
+														{meeting.duration} мин
 													</span>
 													<span className="inline-flex items-center gap-1">
 														<Users className="h-3 w-3" />
-														{(meeting.participants || []).length}
+														{
+															(
+																meeting.participants ||
+																[]
+															).length
+														}
 													</span>
 													<StatusChip
 														map={MEETING_TYPE}
@@ -139,15 +193,19 @@ function CalendarPage() {
 											<button
 												type="button"
 												onClick={() => remove(meeting)}
+												disabled={Boolean(removing)}
 												aria-label={`Удалить встречу ${meeting.title}`}
-												className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground transition hover:bg-red-600/10 hover:text-red-600"
+												className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-muted-foreground transition hover:text-foreground"
 											>
 												<Trash2 className="h-3 w-3" />
 											</button>
 										</div>
-										{(meeting.participants || []).length > 0 && (
+										{(meeting.participants || []).length >
+											0 && (
 											<p className="mt-1.5 truncate text-[10px] text-muted-foreground">
-												{meeting.participants.join(", ")}
+												{meeting.participants.join(
+													", ",
+												)}
 											</p>
 										)}
 										{meeting.notes && (
@@ -163,7 +221,9 @@ function CalendarPage() {
 
 					<section className="panel p-4">
 						<div className="flex items-center justify-between gap-2">
-							<h3 className="text-[13px] font-semibold">Ближайшие встречи</h3>
+							<h3 className="text-[13px] font-semibold">
+								Ближайшие встречи
+							</h3>
 							<button
 								type="button"
 								onClick={() => setUpcomingOpen(true)}
@@ -186,9 +246,11 @@ function CalendarPage() {
 									<li key={meeting.id}>
 										<button
 											type="button"
-											onClick={() => setUpcomingOpen(true)}
+											onClick={() =>
+												setUpcomingOpen(true)
+											}
 											aria-label={`Все встречи, открыть ${meeting.title}`}
-											className="flex w-full items-start gap-2 rounded-lg px-1 py-1 text-left transition hover:bg-muted/50"
+											className="flex w-full items-start gap-2 rounded-lg px-1 py-1 text-left"
 										>
 											<span className="num w-10 shrink-0 text-[10.5px] text-muted-foreground">
 												{meeting.start_time}
@@ -198,8 +260,13 @@ function CalendarPage() {
 													{meeting.title}
 												</span>
 												<span className="num block text-[10px] text-muted-foreground">
-													{format(meeting.date, "d MMM")}{" "}
-													· {meeting.project_name || "общая"}
+													{format(
+														meeting.date,
+														"d MMM",
+													)}{" "}
+													·{" "}
+													{meeting.project_name ||
+														"общая"}
 												</span>
 											</span>
 										</button>

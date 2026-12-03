@@ -14,7 +14,9 @@ const signedCache = new Map();
 
 export default function MemberAvatar({ member, name, size = "md", className }) {
 	const uri = member?.photo_uri;
-	const [url, setUrl] = useState(() => (uri ? signedCache.get(uri) || null : null));
+	const [url, setUrl] = useState(() =>
+		uri ? signedCache.get(uri) || null : null,
+	);
 
 	useEffect(() => {
 		if (!uri) {

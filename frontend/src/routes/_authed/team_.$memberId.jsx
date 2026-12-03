@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Link, Outlet, defineRoute as createFileRoute, useRouterState } from "lib/navigation";
+import {
+	Link,
+	Outlet,
+	defineRoute as createFileRoute,
+	useRouterState,
+} from "lib/navigation";
 import {
 	Building2,
 	Mail,
@@ -22,10 +27,11 @@ import { useAuth } from "lib/AuthContext";
 import { hasPermission } from "lib/roles";
 import { gradeLabel } from "lib/seniority";
 import PasswordForm from "components/team/PasswordForm";
-import FeaturePlaceholder from "components/common/FeaturePlaceholder";
+import CheckinDialog from "components/team/CheckinDialog";
+import { DataBoundary } from "components/common/States";
 
 export const Route = createFileRoute("/_authed/team_/$memberId")({
-	head: () => ({ meta: [{ title: "Профиль сотрудника — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "Профиль сотрудника - GoDevFlow" }] }),
 	component: MemberLayout,
 });
 
@@ -37,16 +43,27 @@ const TABS = [
 function MemberLayout() {
 	const { memberId } = Route.useParams();
 	const path = useRouterState({ select: (state) => state.location.pathname });
-	const { items: members, loading, reload } = useCollection("TeamMember", { sort: "name" });
+	const {
+		items: members,
+		loading,
+		reload,
+	} = useCollection("TeamMember", { sort: "name" });
 	const [editOpen, setEditOpen] = useState(false);
 	const [passwordOpen, setPasswordOpen] = useState(false);
+	const [checkinOpen, setCheckinOpen] = useState(false);
+	const checkins = useCollection("TeamCheckin", {
+		filter: { member_id: memberId },
+		filterKey: memberId,
+		sort: "-created_at",
+	});
 	const { user } = useAuth();
 
 	const member = members.find((item) => item.id === memberId);
 	const isOwnProfile = member && member.email === user?.email;
 	const canEdit = hasPermission(user, "manage_team");
 
-	if (loading) return <div className="h-56 animate-pulse rounded-2xl bg-muted/60" />;
+	if (loading)
+		return <div className="h-56 animate-pulse rounded-2xl bg-muted/60" />;
 
 	if (!member) {
 		return (
@@ -57,7 +74,10 @@ function MemberLayout() {
 				>
 					<ArrowLeft className="h-3.5 w-3.5" /> К опоре
 				</Link>
-				<EmptyState title="Сотрудник не найден" hint="Возможно, карточка была удалена." />
+				<EmptyState
+					title="Сотрудник не найден"
+					hint="Возможно, карточка была удалена."
+				/>
 			</div>
 		);
 	}
@@ -77,16 +97,24 @@ function MemberLayout() {
 
 					<div className="min-w-0 flex-1">
 						<div className="flex flex-wrap items-center gap-1.5">
-							<StatusChip map={MEMBER_STATE} value={member.state} dot />
+							<StatusChip
+								map={MEMBER_STATE}
+								value={member.state}
+								dot
+							/>
 							<span
 								className={cn(
 									"chip",
-									STREAM[member.stream || "backend"]?.className,
+									STREAM[member.stream || "backend"]
+										?.className,
 								)}
 							>
-								{STREAM[member.stream || "backend"]?.label || "Направление"}
+								{STREAM[member.stream || "backend"]?.label ||
+									"Направление"}
 							</span>
-							<span className="chip-idle">{gradeLabel(member.seniority)}</span>
+							<span className="chip-idle">
+								{gradeLabel(member.seniority)}
+							</span>
 						</div>
 						<h1 className="mt-1.5 text-[20px] font-semibold leading-tight tracking-tight">
 							{member.name}
@@ -102,7 +130,9 @@ function MemberLayout() {
 							</span>
 							<span className="inline-flex items-center gap-1">
 								<UsersRound className="h-3 w-3" />
-								{member.team || member.stream || "Команда не указана"}
+								{member.team ||
+									member.stream ||
+									"Команда не указана"}
 							</span>
 							<span className="inline-flex items-center gap-1">
 								<Mail className="h-3 w-3" />
@@ -119,22 +149,29 @@ function MemberLayout() {
 
 					<div className="flex flex-wrap items-center gap-2">
 						{canEdit && (
-							<ActionButton variant="outline" onClick={() => setEditOpen(true)}>
+							<ActionButton
+								variant="outline"
+								onClick={() => setEditOpen(true)}
+							>
 								<Pencil className="h-3 w-3" />
 								Редактировать
 							</ActionButton>
 						)}
-						{(canEdit || isOwnProfile) && (
-							<ActionButton
-								disabled
-								title="В текущем backend сохранение чек-инов недоступно"
-							>
+						{isOwnProfile && (
+							<ActionButton onClick={() => setCheckinOpen(true)}>
 								<RefreshCw className="h-3 w-3" />
 								{isOwnProfile ? "Мой чек-ин" : "Чек-ин"}
 							</ActionButton>
 						)}
 						{isOwnProfile && (
-							<ActionButton variant="outline" aria-expanded={passwordOpen} aria-controls="profile-password" onClick={() => setPasswordOpen(value => !value)}>
+							<ActionButton
+								variant="outline"
+								aria-expanded={passwordOpen}
+								aria-controls="profile-password"
+								onClick={() =>
+									setPasswordOpen((value) => !value)
+								}
+							>
 								<ShieldCheck className="h-3 w-3" /> Пароль
 							</ActionButton>
 						)}
@@ -153,11 +190,12 @@ function MemberLayout() {
 								key={tab.to}
 								to={tab.to}
 								params={{ memberId }}
+								aria-current={active ? "page" : undefined}
 								className={cn(
-									"shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition",
+									"shrink-0 whitespace-nowrap px-2.5 py-1.5 text-sm",
 									active
-										? "border-foreground bg-foreground text-background"
-										: "border-border bg-card text-muted-foreground hover:text-foreground",
+										? "font-semibold text-foreground"
+										: "text-muted-foreground",
 								)}
 							>
 								{tab.label}
@@ -168,21 +206,81 @@ function MemberLayout() {
 			</section>
 
 			<section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-				<Info icon={Building2} label="Компания" value={member.company || "GoDevFlow"} />
-				<Info icon={UsersRound} label="Команда" value={member.team || "—"} />
-				<Info icon={UsersRound} label="Руководитель" value={member.team_lead || "—"} />
-				<Info icon={ShieldCheck} label="Грейд" value={gradeLabel(member.seniority)} />
+				<Info
+					icon={Building2}
+					label="Компания"
+					value={member.company || "GoDevFlow"}
+				/>
+				<Info
+					icon={UsersRound}
+					label="Команда"
+					value={member.team || "-"}
+				/>
+				<Info
+					icon={UsersRound}
+					label="Руководитель"
+					value={member.team_lead || "-"}
+				/>
+				<Info
+					icon={ShieldCheck}
+					label="Грейд"
+					value={gradeLabel(member.seniority)}
+				/>
 				<Info
 					icon={ShieldCheck}
 					label="Состояние"
-					value={member.note || member.current_task || "Состояние не заполнено"}
+					value={
+						member.note ||
+						member.current_task ||
+						"Состояние не заполнено"
+					}
 				/>
 			</section>
 
-			{isOwnProfile && passwordOpen && <div id="profile-password"><PasswordForm onCancel={() => setPasswordOpen(false)} /></div>}
+			{isOwnProfile && passwordOpen && (
+				<div id="profile-password">
+					<PasswordForm onCancel={() => setPasswordOpen(false)} />
+				</div>
+			)}
 			<Outlet />
 
-			{path === `/team/${memberId}` && <FeaturePlaceholder title="Чек-ины и история состояния" description="Сохранение чек-инов не поддерживается текущим backend." />}
+			{path === `/team/${memberId}` && (
+				<section className="panel space-y-3">
+					<h2 className="font-semibold">История чек-инов</h2>
+					<DataBoundary
+						loading={checkins.loading}
+						error={checkins.error}
+						onRetry={checkins.retry}
+					>
+						{!checkins.items.length && <p>Чек-инов пока нет.</p>}
+						<ul className="space-y-3">
+							{checkins.items.map((item) => (
+								<li key={item.id}>
+									<p>
+										{item.checkin_date} · Загрузка{" "}
+										{item.load}% · Прогресс {item.progress}%
+										· Оценка {item.daily_rating}/5
+									</p>
+									<p>{item.current_task}</p>
+									<p>{item.note}</p>
+									<p>{item.daily_comment}</p>
+								</li>
+							))}
+						</ul>
+					</DataBoundary>
+				</section>
+			)}
+			{isOwnProfile && (
+				<CheckinDialog
+					member={member}
+					open={checkinOpen}
+					onOpenChange={setCheckinOpen}
+					onSaved={async () => {
+						await reload();
+						await checkins.reload();
+					}}
+				/>
+			)}
 
 			<MemberProfileDialog
 				member={member}

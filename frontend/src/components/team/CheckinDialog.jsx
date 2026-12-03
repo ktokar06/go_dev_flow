@@ -6,15 +6,21 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "components/ui/dialog";
-import { Field, SelectInput, TextArea, TextInput } from "components/common/FormFields";
+import {
+	Field,
+	SelectInput,
+	TextArea,
+	TextInput,
+} from "components/common/FormFields";
 import ActionButton from "components/common/ActionButton";
-import { createRecord, updateRecord } from "lib/records";
+import { createRecord } from "lib/records";
 import { MEMBER_STATE, options } from "lib/labels";
 import { format } from "lib/dates";
 
 export default function CheckinDialog({ member, open, onOpenChange, onSaved }) {
 	const [form, setForm] = useState(null);
 	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState("");
 
 	useEffect(() => {
 		if (open && member) {
@@ -32,11 +38,13 @@ export default function CheckinDialog({ member, open, onOpenChange, onSaved }) {
 
 	if (!form) return null;
 
-	const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+	const set = (key) => (event) =>
+		setForm({ ...form, [key]: event.target.value });
 
 	const submit = async (event) => {
 		event.preventDefault();
 		setBusy(true);
+		setError("");
 		try {
 			const payload = {
 				load: Number(form.load) || 0,
@@ -47,17 +55,12 @@ export default function CheckinDialog({ member, open, onOpenChange, onSaved }) {
 				daily_rating: Number(form.daily_rating) || 3,
 				daily_comment: form.daily_comment,
 				checkin_date: format(new Date(), "yyyy-MM-dd"),
-				last_checkin: format(new Date(), "HH:mm"),
 			};
-			await updateRecord("TeamMember", member.id, payload);
-			await createRecord("TeamCheckin", {
-				member_id: member.id,
-				member_name: member.name,
-				...payload,
-				created_at: new Date().toISOString(),
-			});
+			await createRecord("TeamCheckin", payload);
 			onOpenChange(false);
-			onSaved();
+			await onSaved();
+		} catch (reason) {
+			setError(reason.message);
 		} finally {
 			setBusy(false);
 		}
@@ -74,7 +77,7 @@ export default function CheckinDialog({ member, open, onOpenChange, onSaved }) {
 						<TextInput
 							type="number"
 							min="0"
-							max="150"
+							max="100"
 							value={form.load}
 							onChange={set("load")}
 						/>
@@ -122,10 +125,17 @@ export default function CheckinDialog({ member, open, onOpenChange, onSaved }) {
 									<button
 										key={rating}
 										type="button"
-										onClick={() => setForm({ ...form, daily_rating: rating })}
+										onClick={() =>
+											setForm({
+												...form,
+												daily_rating: rating,
+											})
+										}
 										className={`grid h-9 w-9 place-items-center rounded-lg border text-[12px] font-semibold transition ${form.daily_rating === rating ? "border-accent bg-accent text-accent-foreground" : "border-border bg-card text-muted-foreground hover:border-foreground/30"}`}
 										aria-label={`${rating} из 5`}
-										aria-pressed={form.daily_rating === rating}
+										aria-pressed={
+											form.daily_rating === rating
+										}
 									>
 										{rating}
 									</button>
@@ -143,6 +153,11 @@ export default function CheckinDialog({ member, open, onOpenChange, onSaved }) {
 						</Field>
 					</div>
 					<DialogFooter className="sm:col-span-2">
+						{error && (
+							<p role="alert" className="text-destructive">
+								{error}
+							</p>
+						)}
 						<ActionButton
 							variant="outline"
 							onClick={() => onOpenChange(false)}

@@ -6,7 +6,12 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "components/ui/dialog";
-import { Field, SelectInput, TextArea, TextInput } from "components/common/FormFields";
+import {
+	Field,
+	SelectInput,
+	TextArea,
+	TextInput,
+} from "components/common/FormFields";
 import ActionButton from "components/common/ActionButton";
 import MemberAvatar from "components/team/MemberAvatar";
 import { uploadPrivateFile } from "api/files";
@@ -33,7 +38,12 @@ const EMPTY = {
 	photo_uri: "",
 };
 
-export default function MemberProfileDialog({ member, open, onOpenChange, onSaved }) {
+export default function MemberProfileDialog({
+	member,
+	open,
+	onOpenChange,
+	onSaved,
+}) {
 	const [form, setForm] = useState(EMPTY);
 	const [busy, setBusy] = useState(false);
 	const [uploading, setUploading] = useState(false);
@@ -62,7 +72,8 @@ export default function MemberProfileDialog({ member, open, onOpenChange, onSave
 		}
 	}, [open, member]);
 
-	const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+	const set = (key) => (event) =>
+		setForm({ ...form, [key]: event.target.value });
 
 	const uploadPhoto = async (event) => {
 		const file = event.target.files?.[0];
@@ -82,7 +93,8 @@ export default function MemberProfileDialog({ member, open, onOpenChange, onSave
 
 	const submit = async (event) => {
 		event.preventDefault();
-		if (!form.name.trim()) return;
+		if (busy || !form.name.trim()) return;
+		setError("");
 		setBusy(true);
 		try {
 			await updateRecord("TeamMember", member.id, {
@@ -90,7 +102,12 @@ export default function MemberProfileDialog({ member, open, onOpenChange, onSave
 				capacity_hours: Number(form.capacity_hours) || 8,
 			});
 			onOpenChange(false);
-			onSaved();
+			await onSaved();
+		} catch (reason) {
+			setError(
+				reason.message ||
+					"Не удалось сохранить профиль. Попробуйте ещё раз.",
+			);
 		} finally {
 			setBusy(false);
 		}
@@ -233,8 +250,22 @@ export default function MemberProfileDialog({ member, open, onOpenChange, onSave
 						</Field>
 					</div>
 
-					<div className="sm:col-span-2"><RoleSelection key={member?.id} roles={member?.professional_roles || [member?.stream]} /></div>
-					{error && <p role="alert" className="text-[11px] text-red-600 sm:col-span-2">{error}</p>}
+					<div className="sm:col-span-2">
+						<RoleSelection
+							key={member?.id}
+							roles={
+								member?.professional_roles || [member?.stream]
+							}
+						/>
+					</div>
+					{error && (
+						<p
+							role="alert"
+							className="text-[11px] text-red-600 sm:col-span-2"
+						>
+							{error}
+						</p>
+					)}
 
 					<DialogFooter className="sm:col-span-2">
 						<ActionButton
@@ -244,7 +275,10 @@ export default function MemberProfileDialog({ member, open, onOpenChange, onSave
 						>
 							Отмена
 						</ActionButton>
-						<ActionButton type="submit" disabled={busy || !form.name.trim()}>
+						<ActionButton
+							type="submit"
+							disabled={busy || !form.name.trim()}
+						>
 							{busy ? "Сохраняем…" : "Сохранить"}
 						</ActionButton>
 					</DialogFooter>

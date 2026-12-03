@@ -1,5 +1,16 @@
-import { CalendarDays, Clock, ExternalLink, UserRound, Users } from "components/ui/icons";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "components/ui/dialog";
+import {
+	CalendarDays,
+	Clock,
+	ExternalLink,
+	UserRound,
+	Users,
+} from "components/ui/icons";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "components/ui/dialog";
 import StatusChip from "components/common/StatusChip";
 import AssigneeLink from "components/team/AssigneeLink";
 import { MEETING_TYPE } from "lib/labels";
@@ -13,7 +24,7 @@ function Line({ icon: Icon, label, value }) {
 				<Icon className="h-3 w-3" strokeWidth={1.8} />
 				{label}
 			</p>
-			<p className="mt-0.5 text-[11.5px] font-medium">{value || "—"}</p>
+			<p className="mt-0.5 text-[11.5px] font-medium">{value || "-"}</p>
 		</div>
 	);
 }
@@ -25,7 +36,9 @@ export function MeetingDetails({ meeting }) {
 		<div className="space-y-3">
 			<div className="flex flex-wrap items-center gap-1.5">
 				<StatusChip map={MEETING_TYPE} value={meeting.type} />
-				{meeting.project_name && <span className="chip-idle">{meeting.project_name}</span>}
+				{meeting.project_name && (
+					<span className="chip-idle">{meeting.project_name}</span>
+				)}
 			</div>
 
 			<div className="grid gap-2 sm:grid-cols-2">
@@ -37,10 +50,18 @@ export function MeetingDetails({ meeting }) {
 				<Line
 					icon={Clock}
 					label="Время"
-					value={`${meeting.start_time || "—"} · ${meeting.duration ?? 30} мин`}
+					value={`${meeting.start_time || "-"} · ${meeting.duration ?? 30} мин`}
 				/>
-				<Line icon={UserRound} label="Организатор" value={meeting.organizer_name} />
-				<Line icon={Users} label="Участников" value={String(participants.length)} />
+				<Line
+					icon={UserRound}
+					label="Организатор"
+					value={meeting.organizer_name}
+				/>
+				<Line
+					icon={Users}
+					label="Участников"
+					value={String(participants.length)}
+				/>
 			</div>
 
 			<div>

@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_DB: godevflow
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GDF_CONTROL_PASSWORD: ${GDF_CONTROL_PASSWORD}
+      GDF_RUNTIME_PASSWORD: ${GDF_RUNTIME_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro,Z
+      - ./db/logic.sql:/docker-entrypoint-initdb.d/20-logic.sql:ro,Z
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/30-seed.sql:ro,Z
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: "host=postgres dbname=godevflow user=gdf_app_control password=${GDF_CONTROL_PASSWORD} sslmode=disable"
+      RUNTIME_DATABASE_URL: "host=postgres dbname=godevflow user=gdf_app_runtime password=${GDF_RUNTIME_PASSWORD} sslmode=disable"
+      JWT_SECRET: ${JWT_SECRET}
+      INTEGRATION_SECRET_KEY: ${INTEGRATION_SECRET_KEY}
+      CORS_ORIGIN: ${APP_ORIGIN:-http://localhost:5174}
+    volumes:
+      - uploads:/data/uploads
+      - logs:/app/logs
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${APP_PORT:-5174}:5174"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  uploads:
+  logs:

@@ -1,350 +1,384 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { defineRoute as createFileRoute } from "lib/navigation";
-import { Database, KeyRound, Layers, Network, Rows3, Table2 } from "components/ui/icons";
+import { apiFetch } from "api/client";
 import PageHeader from "components/common/PageHeader";
+import ActionButton from "components/common/ActionButton";
+import { DataBoundary } from "components/common/States";
 import QueryPanel from "components/database/QueryPanel";
-import SchemaPanel from "components/database/SchemaPanel";
-import DataGrid from "components/database/DataGrid";
-import ErDiagram from "components/database/ErDiagram";
-import { entities } from "api/client";
-import { TABLES, ENTITY_INDEX, RELATIONS, RELATIONAL_TABLES, DOCUMENT_TABLES } from "lib/dbSchema";
-import { cn } from "lib/utils";
-import { InstancesPanel, MigrationsPanel } from "components/database/MigrationsPanel";
+import ERDiagram from "components/database/ERDiagram";
 
 export const Route = createFileRoute("/_authed/database")({
-	head: () => ({ meta: [{ title: "База данных — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "База данных - GoDevFlow" }] }),
 	component: DatabasePage,
 });
 
-function useCounts(enabled) {
-	const [counts, setCounts] = useState({});
-	useEffect(() => {
-		if (!enabled) return;
-		let alive = true;
-		Promise.all(
-			TABLES.map(async (table) => {
-				try {
-					return [table.name, await entities[table.name].count({})];
-				} catch {
-					return [table.name, null];
-				}
-			}),
-		).then((entries) => {
-			if (alive) setCounts(Object.fromEntries(entries));
-		});
-		return () => {
-			alive = false;
-		};
-	}, [enabled]);
-	return counts;
-}
-
-function Segmented({ active, onClick, icon: Icon, children }) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className={cn(
-				"inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11.5px] font-medium transition",
-				active
-					? "bg-foreground text-background"
-					: "text-muted-foreground hover:text-foreground",
-			)}
-		>
-			<Icon className="h-3.5 w-3.5" strokeWidth={1.9} />
-			{children}
-		</button>
-	);
-}
-
 function DatabasePage() {
-	const [database, setDatabase] = useState("tables");
+	const [entities, setEntities] = useState([]);
+	const [entity, setEntity] = useState("projects");
 	const [tab, setTab] = useState("schema");
-	const [schemaMode, setSchemaMode] = useState("logical");
-	const [selected, setSelected] = useState("Project");
-	const counts = useCounts(false);
+	const [schema, setSchema] = useState(null);
+	const [data, setData] = useState(null);
+	const [page, setPage] = useState(1);
+	const [query, setQuery] = useState("");
+	const [loading, setLoading] = useState(true);
+	const [error, setError] = useState(null);
+	const [revision, setRevision] = useState(0);
 
-	const table = ENTITY_INDEX[selected];
-	const totalRecords = useMemo(
-		() =>
-			Object.values(counts).reduce(
-				(sum, value) => sum + (typeof value === "number" ? value : 0),
-				0,
-			),
-		[counts],
-	);
+	useEffect(() => {
+		const controller = new AbortController();
+		setLoading(true);
+		setError(null);
+		const load = async () => {
+			const catalog = await apiFetch("/api/database/schema", {
+				signal: controller.signal,
+			});
+			const structure = await apiFetch(
+				`/api/database/schema?entity=${entity}`,
+				{ signal: controller.signal },
+			);
+			const records =
+				tab === "data"
+					? await apiFetch(
+							`/api/${entity}?page=${page}&page_size=25`,
+							{ signal: controller.signal },
+						)
+					: null;
+			if (controller.signal.aborted) return;
+			setEntities(catalog.entities);
+			setSchema(structure);
+			setData(records);
+		};
+		load()
+			.catch((reason) => {
+				if (!controller.signal.aborted) setError(reason);
+			})
+			.finally(() => {
+				if (!controller.signal.aborted) setLoading(false);
+			});
+		return () => controller.abort();
+	}, [entity, tab, page, revision]);
+
+	const columns =
+		schema?.fields.filter((field) =>
+			data?.items.some((item) => Object.hasOwn(item, field.name)),
+		) || [];
 
 	return (
-		<div className="relative isolate">
-		<div inert aria-hidden="true" className="pointer-events-none space-y-5 opacity-30 blur-[2px] select-none">
+		<div className="space-y-5">
 			<PageHeader
-				eyebrow="Система"
 				title="База данных"
-				description="PostgreSQL платформы: таблицы, связи и данные, миграции и состояние инстансов."
-			></PageHeader>
-
-			<div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-				{[
-					[
-						Database,
-						"Реляционных таблиц",
-						RELATIONAL_TABLES.length,
-						"связаны внешними ключами",
-					],
-					[Layers, "Таблиц с JSON-полями", DOCUMENT_TABLES.length, "jsonb в PostgreSQL"],
-					[
-						Rows3,
-						"Записей в базе",
-						Object.keys(counts).length ? totalRecords : "—",
-						"в доступных таблицах",
-					],
-					[KeyRound, "Связей", RELATIONS.length, "N:1 и N:M по ключам"],
-				].map(([Icon, label, value, hint]) => (
-					<div key={label} className="panel p-3.5">
-						<div className="flex items-center gap-2 text-sm text-muted-foreground">
-							<Icon className="h-4 w-4" />
-							{label}
-						</div>
-						<p className="num mt-2 text-xl font-semibold">{value}</p>
-						<p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-					</div>
-				))}
-			</div>
-
-			<nav role="tablist" aria-label="Разделы базы данных" className="jira-tabs flex">
-				{[
-					["tables", "Таблицы"],
-					["queries", "Запросы"],
-					["migrations", "Миграции"],
-					["instances", "Инстансы"],
-				].map(([id, label]) => (
-					<button
-						key={id}
-						role="tab"
-						type="button"
-						aria-selected={database === id}
-						id={`database-tab-${id}`}
-						aria-controls={`database-panel-${id}`}
-						tabIndex={database === id ? 0 : -1}
-						onKeyDown={(event) => {
-							const tabs = [
-								...event.currentTarget.parentElement.querySelectorAll(
-									'[role="tab"]',
-								),
-							];
-							const index = tabs.indexOf(event.currentTarget);
-							const next = {
-								ArrowRight: (index + 1) % tabs.length,
-								ArrowLeft: (index - 1 + tabs.length) % tabs.length,
-								Home: 0,
-								End: tabs.length - 1,
-							}[event.key];
-							if (next === undefined) return;
-							event.preventDefault();
-							tabs[next].focus();
-							tabs[next].click();
-						}}
-						onClick={() => setDatabase(id)}
-						className={`jira-tab relative ${database === id ? "is-active font-semibold" : ""}`}
-					>
-						{label}
-					</button>
-				))}
-			</nav>
-
+				description="Структура PostgreSQL и записи вашего рабочего пространства."
+			/>
 			<div
-				hidden={database !== "queries"}
-				role="tabpanel"
-				id="database-panel-queries"
-				aria-labelledby="database-tab-queries"
+				role="group"
+				aria-label="Разделы базы данных"
+				className="flex gap-3 border-b pb-3"
 			>
-				<QueryPanel />
-			</div>
-			{database !== "queries" && (
-				<div
-					role="tabpanel"
-					id={`database-panel-${database}`}
-					aria-labelledby={`database-tab-${database}`}
+				<ActionButton
+					variant={
+						["queries", "er"].includes(tab) ? "outline" : "primary"
+					}
+					onClick={() => setTab("schema")}
 				>
-					{database === "migrations" ? (
-						<MigrationsPanel />
-					) : database === "instances" ? (
-						<InstancesPanel />
-					) : (
-						<section className="panel min-w-0 p-4">
-							<div className="flex flex-wrap items-start justify-between gap-2">
-								<div className="min-w-0">
-									<h2 className="text-[15px] font-semibold leading-tight">
-										{table.label}
-									</h2>
-									<p className="num text-[10.5px] text-muted-foreground">
-										{table.name} · {table.fields.length} полей
-									</p>
-								</div>
-								<div className="flex items-center gap-0.5 rounded-lg border border-border p-0.5">
-									<Segmented
-										active={tab === "schema"}
-										onClick={() => setTab("schema")}
-										icon={KeyRound}
+					Таблицы
+				</ActionButton>
+				<ActionButton
+					variant={tab === "queries" ? "primary" : "outline"}
+					onClick={() => setTab("queries")}
+				>
+					Запросы
+				</ActionButton>
+				<ActionButton
+					variant={tab === "er" ? "primary" : "outline"}
+					onClick={() => setTab("er")}
+				>
+					ER-схема
+				</ActionButton>
+			</div>
+			{tab === "er" ? (
+				<ERDiagram />
+			) : tab === "queries" ? (
+				<QueryPanel
+					executeQuery={({ sql, signal }) =>
+						apiFetch("/api/database/query", {
+							method: "POST",
+							body: { sql },
+							signal,
+						})
+					}
+				/>
+			) : (
+				<>
+					<div className="flex flex-wrap gap-3">
+						<input
+							aria-label="Найти таблицу"
+							placeholder="Найти таблицу…"
+							value={query}
+							onChange={(event) => setQuery(event.target.value)}
+						/>
+						<ActionButton
+							variant="outline"
+							disabled={loading}
+							onClick={() => setRevision((value) => value + 1)}
+						>
+							Обновить
+						</ActionButton>
+					</div>
+					<div className="grid items-start gap-5 md:grid-cols-[210px_minmax(0,1fr)]">
+						<nav
+							aria-label="Таблицы PostgreSQL"
+							className="max-h-[65vh] overflow-auto rounded-md border p-2"
+						>
+							{entities
+								.filter((name) =>
+									name.includes(
+										query
+											.toLowerCase()
+											.replaceAll("_", "-"),
+									),
+								)
+								.map((name) => (
+									<button
+										key={name}
+										type="button"
+										aria-current={
+											entity === name ? "page" : undefined
+										}
+										className={`block w-full break-all px-3 py-2 text-left text-sm ${entity === name ? "font-semibold" : "text-muted-foreground"}`}
+										onClick={() => {
+											setEntity(name);
+											setPage(1);
+										}}
 									>
-										Схема
-									</Segmented>
-									<Segmented
-										active={tab === "data"}
-										onClick={() => setTab("data")}
-										icon={Rows3}
-									>
-										Данные
-									</Segmented>
-									<Segmented
-										active={tab === "er"}
-										onClick={() => setTab("er")}
-										icon={Network}
-									>
-										ER
-									</Segmented>
+										{name.replaceAll("-", "_")}
+									</button>
+								))}
+						</nav>
+						<section className="min-w-0 space-y-4">
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<h2 className="text-lg font-semibold">
+									{entity.replaceAll("-", "_")}
+								</h2>
+								<div
+									className="flex flex-wrap gap-2"
+									role="group"
+									aria-label="Представление таблицы"
+								>
+									{[
+										["schema", "Колонки"],
+										["relations", "Связи и индексы"],
+										["data", "Данные"],
+									].map(([key, label]) => (
+										<ActionButton
+											key={key}
+											variant={
+												tab === key
+													? "primary"
+													: "outline"
+											}
+											aria-pressed={tab === key}
+											onClick={() => setTab(key)}
+										>
+											{label}
+										</ActionButton>
+									))}
 								</div>
 							</div>
-
-							<div className="mt-3">
-								{tab === "schema" ? (
-									<div className="space-y-3">
-										<div className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-1">
-											<Segmented
-												active={schemaMode === "conceptual"}
-												onClick={() => setSchemaMode("conceptual")}
-												icon={Layers}
-											>
-												Концептуальная
-											</Segmented>
-											<Segmented
-												active={schemaMode === "logical"}
-												onClick={() => setSchemaMode("logical")}
-												icon={Table2}
-											>
-												Логическая
-											</Segmented>
-											<Segmented
-												active={schemaMode === "physical"}
-												onClick={() => setSchemaMode("physical")}
-												icon={Database}
-											>
-												Физическая
-											</Segmented>
-										</div>
-										{schemaMode === "conceptual" ? (
-											<ConceptualSchema table={table} />
-										) : schemaMode === "logical" ? (
-											<SchemaPanel table={table} count={counts[table.name]} />
-										) : (
-											<PhysicalSchema
-												table={table}
-												count={counts[table.name]}
-											/>
-										)}
+							<DataBoundary
+								loading={loading}
+								error={error}
+								onRetry={() =>
+									setRevision((value) => value + 1)
+								}
+							>
+								{schema && tab === "schema" && (
+									<div className="overflow-auto rounded-md border">
+										<table className="w-full text-left text-sm">
+											<thead>
+												<tr className="border-b bg-muted">
+													<th className="p-3">
+														Колонка
+													</th>
+													<th className="p-3">
+														Тип PostgreSQL
+													</th>
+													<th className="p-3">
+														Ограничения
+													</th>
+												</tr>
+											</thead>
+											<tbody>
+												{schema.fields.map((field) => (
+													<tr
+														key={field.name}
+														className="border-b last:border-0"
+													>
+														<td className="p-3 font-mono">
+															{field.name}
+														</td>
+														<td className="p-3">
+															{field.type}
+														</td>
+														<td className="p-3">
+															{field.primary
+																? "PRIMARY KEY · "
+																: ""}
+															{field.nullable
+																? "NULL"
+																: "NOT NULL"}
+														</td>
+													</tr>
+												))}
+											</tbody>
+										</table>
 									</div>
-								) : tab === "data" ? (
-									<DataGrid key={table.name} table={table} />
-								) : (
-									<ErDiagram selected={selected} onSelect={setSelected} />
 								)}
-							</div>
+								{schema && tab === "relations" && (
+									<div className="space-y-5">
+										{[
+											["relations", "Внешние ключи"],
+											["indexes", "Индексы"],
+										].map(([key, title]) => (
+											<section
+												key={key}
+												className="panel space-y-3"
+											>
+												<h3 className="font-semibold">
+													{title}
+												</h3>
+												{schema[key].map((item) => (
+													<div
+														key={item.name}
+														className="border-t pt-3"
+													>
+														<p className="text-sm font-medium">
+															{item.name}
+														</p>
+														<pre className="mt-1 overflow-auto text-xs">
+															{item.definition}
+														</pre>
+													</div>
+												))}
+												{!schema[key].length && (
+													<p className="text-sm text-muted-foreground">
+														Нет записей.
+													</p>
+												)}
+											</section>
+										))}
+									</div>
+								)}
+								{data && tab === "data" && (
+									<div className="space-y-3">
+										<p className="text-sm text-muted-foreground">
+											Доступно записей: {data.total}.
+											Редактирование - в соответствующем
+											разделе проекта.
+										</p>
+										<div className="max-h-[60vh] overflow-auto rounded-md border">
+											<table className="w-full text-left text-xs">
+												<thead>
+													<tr>
+														{columns.map(
+															(field) => (
+																<th
+																	key={
+																		field.name
+																	}
+																	className="border-b bg-muted p-3"
+																>
+																	{field.name}
+																</th>
+															),
+														)}
+													</tr>
+												</thead>
+												<tbody>
+													{data.items.map(
+														(row, index) => (
+															<tr
+																key={
+																	row.id ||
+																	index
+																}
+															>
+																{columns.map(
+																	(field) => (
+																		<td
+																			key={
+																				field.name
+																			}
+																			className="max-w-xs break-words border-b p-3"
+																		>
+																			{typeof row[
+																				field
+																					.name
+																			] ===
+																			"object"
+																				? JSON.stringify(
+																						row[
+																							field
+																								.name
+																						],
+																					)
+																				: String(
+																						row[
+																							field
+																								.name
+																						] ??
+																							"-",
+																					)}
+																		</td>
+																	),
+																)}
+															</tr>
+														),
+													)}
+												</tbody>
+											</table>
+											{!data.items.length && (
+												<p className="p-5 text-sm">
+													В этой таблице нет доступных
+													записей.
+												</p>
+											)}
+										</div>
+										<div className="flex items-center gap-3">
+											<ActionButton
+												variant="outline"
+												disabled={page === 1}
+												onClick={() =>
+													setPage(
+														(value) => value - 1,
+													)
+												}
+											>
+												Назад
+											</ActionButton>
+											<span className="text-sm">
+												Страница {page}
+											</span>
+											<ActionButton
+												variant="outline"
+												disabled={
+													page * 25 >= data.total
+												}
+												onClick={() =>
+													setPage(
+														(value) => value + 1,
+													)
+												}
+											>
+												Далее
+											</ActionButton>
+										</div>
+									</div>
+								)}
+							</DataBoundary>
 						</section>
-					)}
-				</div>
+					</div>
+				</>
 			)}
 		</div>
-		<section className="absolute inset-0 z-10 flex items-start justify-center px-4 pt-24 sm:pt-36" aria-labelledby="database-development-title">
-			<div className="panel w-full max-w-md space-y-3 p-6 text-center shadow-sm">
-				<Database aria-hidden="true" className="mx-auto h-6 w-6 text-muted-foreground" />
-				<h1 id="database-development-title" className="text-xl font-semibold">Данный функционал в разработке</h1>
-				<p className="text-sm text-muted-foreground">Раздел «База данных» временно недоступен.</p>
-			</div>
-		</section>
-		</div>
-	);
-}
-
-function ConceptualSchema({ table }) {
-	return (
-		<section className="rounded-xl border border-border/70 bg-card/60 p-4">
-			<p className="eyebrow">Концептуальная схема</p>
-			<h3 className="mt-1 text-[15px] font-semibold">{table.label}</h3>
-			<p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
-				Бизнес-сущность {table.label.toLowerCase()} и её роль в платформе. На этом уровне
-				показываются основные объекты и связи между ними без технических типов полей.
-			</p>
-			<div className="mt-4 grid gap-2 sm:grid-cols-3">
-				<div className="rounded-lg bg-muted/60 p-3">
-					<p className="eyebrow">Сущность</p>
-					<p className="mt-1 text-[12px] font-medium">{table.label}</p>
-				</div>
-				<div className="rounded-lg bg-muted/60 p-3">
-					<p className="eyebrow">Идентификатор</p>
-					<p className="mt-1 font-mono text-[11px]">{table.keyField || "id"}</p>
-				</div>
-				<div className="rounded-lg bg-muted/60 p-3">
-					<p className="eyebrow">Связи</p>
-					<p className="mt-1 text-[12px] font-medium">
-						{table.fields.filter((field) => field.fk || field.fkMany).length ||
-							"Нет прямых"}
-					</p>
-				</div>
-			</div>
-		</section>
-	);
-}
-
-function PhysicalSchema({ table, count }) {
-	return (
-		<section className="rounded-xl border border-border/70 bg-card/60 p-4">
-			<div className="flex flex-wrap items-start justify-between gap-2">
-				<div>
-					<p className="eyebrow">Физическая схема PostgreSQL</p>
-					<h3 className="mt-1 font-mono text-[14px] font-semibold">
-						{table.name.toLowerCase()}{" "}
-					</h3>
-				</div>
-				<span className="chip-idle">{count ?? "—"} строк</span>
-			</div>
-			<div className="mt-3 overflow-hidden rounded-xl border border-border/70">
-				<div className="grid grid-cols-[1fr_110px_80px] border-b border-border/70 bg-muted/50 px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-					<span>Колонка</span>
-					<span>Тип</span>
-					<span>Опции</span>
-				</div>
-				{table.fields.map((field) => (
-					<div
-						key={field.name}
-						className="grid grid-cols-[1fr_110px_80px] items-center border-b border-border/50 px-3 py-2 last:border-b-0"
-					>
-						<span className="font-mono text-[10.5px]">{field.name}</span>
-						<span className="text-[10.5px] text-muted-foreground">
-							{field.type === "uuid"
-								? "uuid"
-								: field.type === "number"
-									? "numeric"
-									: field.type === "date"
-										? "timestamptz"
-										: field.type === "array"
-											? "jsonb"
-											: "text"}
-						</span>
-						<span className="text-[10px] text-muted-foreground">
-							{field.pk
-								? "PK"
-								: field.fk
-									? "FK"
-									: field.readOnly
-										? "system"
-										: "nullable"}
-						</span>
-					</div>
-				))}
-			</div>
-			<p className="mt-3 text-[10.5px] text-muted-foreground">
-				Индексы и ограничения применяются на уровне PostgreSQL для этой таблицы.
-			</p>
-		</section>
 	);
 }

@@ -5,8 +5,8 @@ const examples = [
 	["Проекты", "SELECT id, name, key\nFROM projects\nLIMIT 100;"],
 	["Задачи", "SELECT issue_key, title, status\nFROM tasks\nLIMIT 100;"],
 	[
-		"Таблицы",
-		"SELECT table_name\nFROM information_schema.tables\nWHERE table_schema = 'public'\nORDER BY table_name;",
+		"Задачи в работе",
+		"SELECT issue_key, title, status\nFROM tasks\nWHERE status = 'in_progress'\nORDER BY title\nLIMIT 100;",
 	],
 ];
 
@@ -28,7 +28,10 @@ export default function QueryPanel({ executeQuery }) {
 
 	const run = async () => {
 		if (!executeQuery || request.current || !sql.trim()) return;
-		const selection = sql.slice(editor.current.selectionStart, editor.current.selectionEnd);
+		const selection = sql.slice(
+			editor.current.selectionStart,
+			editor.current.selectionEnd,
+		);
 		const query = selection.trim() || sql.trim();
 		const controller = new AbortController();
 		request.current = controller;
@@ -37,15 +40,26 @@ export default function QueryPanel({ executeQuery }) {
 		setResult(null);
 		setMessage("Выполняется запрос…");
 		try {
-			const data = await executeQuery({ sql: query, signal: controller.signal });
+			const data = await executeQuery({
+				sql: query,
+				signal: controller.signal,
+			});
 			if (controller.signal.aborted) return;
 			if (
 				!Array.isArray(data?.columns) ||
 				!Array.isArray(data?.rows) ||
-				!data.columns.every((column) => typeof column.name === "string") ||
-				!data.rows.every((row) => Array.isArray(row) && row.length === data.columns.length)
+				!data.columns.every(
+					(column) => typeof column.name === "string",
+				) ||
+				!data.rows.every(
+					(row) =>
+						Array.isArray(row) &&
+						row.length === data.columns.length,
+				)
 			)
-				throw new Error("Сервер вернул неподдерживаемый формат результата.");
+				throw new Error(
+					"Сервер вернул неподдерживаемый формат результата.",
+				);
 			setResult(data);
 			setMessage(
 				`Получено строк: ${data.rows.length}${data.truncated ? ". Достигнут лимит результата." : "."}`,
@@ -64,23 +78,30 @@ export default function QueryPanel({ executeQuery }) {
 	};
 
 	return (
-		<section className="panel query-panel" aria-labelledby="query-title">
+		<section className="query-panel" aria-labelledby="query-title">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h2 id="query-title">SQL-запрос</h2>
 					<p className="mt-1 text-sm text-muted-foreground">
-						Введите SQL. Результат появится в таблице ниже.
+						SELECT по одной бизнес-таблице: поля, WHERE, ORDER BY,
+						LIMIT до 200 строк. Только доступные вам записи; время
+						выполнения до 2 секунд.
 					</p>
 				</div>
-				<span className="text-xs text-muted-foreground">PostgreSQL</span>
+				<span className="text-xs text-muted-foreground">
+					PostgreSQL
+				</span>
 			</div>
 			{!executeQuery && (
 				<p id="query-connection" className="query-notice" role="status">
-					Выполнение SQL пока не подключено к серверу. Редактор доступен; данные появятся
-					после подключения API.
+					Выполнение SQL пока не подключено к серверу. Редактор
+					доступен; данные появятся после подключения API.
 				</p>
 			)}
-			<div className="flex flex-wrap items-center gap-2" aria-label="Примеры SQL">
+			<div
+				className="flex flex-wrap items-center gap-2"
+				aria-label="Примеры SQL"
+			>
 				<span className="text-sm text-muted-foreground">Примеры:</span>
 				{examples.map(([label, query]) => (
 					<ActionButton
@@ -112,7 +133,10 @@ export default function QueryPanel({ executeQuery }) {
 				aria-describedby="query-help"
 				onChange={(event) => setSql(event.target.value)}
 				onKeyDown={(event) => {
-					if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+					if (
+						(event.ctrlKey || event.metaKey) &&
+						event.key === "Enter"
+					) {
 						event.preventDefault();
 						void run();
 					}
@@ -121,7 +145,9 @@ export default function QueryPanel({ executeQuery }) {
 			<div className="flex flex-wrap items-center gap-3">
 				<ActionButton
 					disabled={!executeQuery || busy || !sql.trim()}
-					aria-describedby={!executeQuery ? "query-connection" : undefined}
+					aria-describedby={
+						!executeQuery ? "query-connection" : undefined
+					}
 					onClick={run}
 				>
 					{busy ? "Выполняется…" : "Выполнить"}
@@ -186,12 +212,18 @@ export default function QueryPanel({ executeQuery }) {
 								<table>
 									<thead>
 										<tr>
-											{result.columns.map((column, index) => (
-												<th key={index} scope="col">
-													{column.name}
-													{column.type && <span>{column.type}</span>}
-												</th>
-											))}
+											{result.columns.map(
+												(column, index) => (
+													<th key={index} scope="col">
+														{column.name}
+														{column.type && (
+															<span>
+																{column.type}
+															</span>
+														)}
+													</th>
+												),
+											)}
 										</tr>
 									</thead>
 									<tbody>

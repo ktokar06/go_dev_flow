@@ -3,7 +3,7 @@ import PageHeader from "components/common/PageHeader";
 import VirtualMachines from "components/directions/VirtualMachines";
 
 export const Route = createFileRoute("/_authed/virtual-machines")({
-	head: () => ({ meta: [{ title: "VM — GoDevFlow" }] }),
+	head: () => ({ meta: [{ title: "VM - GoDevFlow" }] }),
 	component: () => (
 		<div className="space-y-4">
 			<PageHeader

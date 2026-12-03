@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
@@ -38,6 +39,7 @@ func (a *API) sameOriginRequest(r *http.Request) bool {
 	if origin == "" {
 		return false
 	}
+
 	parsed, err := url.Parse(origin)
 
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.User != nil || parsed.Path != "" || parsed.RawQuery != "" || parsed.Fragment != "" || parsed.ForceQuery {
@@ -58,18 +60,23 @@ func (a *API) sameOriginRequest(r *http.Request) bool {
 }
 
 func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
+	ctx, cancelSession := context.WithTimeout(r.Context(), 15*time.Minute)
+	defer cancelSession()
+	r = r.WithContext(ctx)
 	id := strings.Trim(strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/virtual-machines/"), "/terminal"), "/")
 
 	if _, err := uuid.Parse(id); err != nil {
 		writeError(w, statusBadRequest, "invalid machine id")
 		return
 	}
+
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 
 	if token == "" {
 		writeError(w, statusUnauthorized, "unauthorized")
 		return
 	}
+
 	r.Header.Set("Authorization", "Bearer "+token)
 	authCtx, cancelAuth := context.WithTimeout(r.Context(), 5*time.Second)
 	authRequest := r.WithContext(authCtx)
@@ -78,18 +85,22 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 	if !a.vmAuthorized(w, authRequest) {
 		return
 	}
+
 	claims, err := a.claims(authRequest)
 
 	if err != nil {
 		writeError(w, statusUnauthorized, "unauthorized")
 		return
 	}
+
 	cols, _ := strconv.Atoi(r.URL.Query().Get("cols"))
 	lease, err := a.postgres.ReserveResource(authCtx, "terminal", 0)
+
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
+
 	defer a.postgres.ReleaseResource(lease)
 	rows, _ := strconv.Atoi(r.URL.Query().Get("rows"))
 
@@ -98,6 +109,7 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 		ReadBufferSize:   4096,
 		WriteBufferSize:  16384,
 		CheckOrigin:      a.sameOriginRequest,
+		Subprotocols:     []string{"gdf-terminal"},
 	}
 	conn, err := terminalUpgrader.Upgrade(w, r, nil)
 
@@ -105,6 +117,7 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("terminal upgrade failed", "error", err)
 		return
 	}
+
 	defer closeTerminalConnection(conn)
 	stopClose := context.AfterFunc(r.Context(), func() { closeTerminalConnection(conn) })
 	defer stopClose()
@@ -127,14 +140,16 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		slog.Warn("terminal setup failed", "request_id", w.Header().Get("X-Request-ID"), "vm_id", id)
-		message := "Не удалось открыть SSH-сеанс"
+		message := err.Error()
 
 		if errors.Is(err, service.ErrVMNotFound) {
 			message = "VM не найдена"
 		}
+
 		send("error", message)
 		return
 	}
+
 	defer terminal.Close()
 	watchCtx, stopWatch := context.WithCancel(r.Context())
 	watchDone := make(chan struct{})
@@ -144,6 +159,7 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 		defer ticker.Stop()
 		ping := time.NewTicker(terminalPingInterval)
 		defer ping.Stop()
+
 		for {
 			select {
 			case <-ping.C:
@@ -156,11 +172,13 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 				return
 			case <-ticker.C:
 				checkCtx, cancel := context.WithTimeout(watchCtx, 2*time.Second)
-				role := a.roleOf(r.WithContext(checkCtx))
+				_, authErr := a.claims(r.WithContext(checkCtx))
+				membership, memberErr := a.postgres.Membership(checkCtx, claimString(claims, "sub"), fmt.Sprint(vm["workspace_id"]))
+				base, policyErr := a.postgres.AuthorizationPolicy(checkCtx)
 				validLease := a.postgres.RenewTerminal(checkCtx, lease)
 				cancel()
 
-				if !validLease || !a.policy.Allows(role, "virtual-machines.manage") {
+				if authErr != nil || memberErr != nil || policyErr != nil || !validLease || !workspacePolicy(base, membership).Allows(workspacePolicyRole, "virtual-machines.manage") {
 					closeTerminalConnection(conn)
 					terminal.Close()
 					return
@@ -187,6 +205,7 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 				if writeErr == nil {
 					writeErr = conn.WriteMessage(websocket.BinaryMessage, buffer[:n])
 				}
+
 				writeMu.Unlock()
 
 				if writeErr != nil {
@@ -210,6 +229,7 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 		if err := conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(time.Second)); err != nil {
 			slog.Debug("terminal close frame failed", "error", err)
 		}
+
 		writeMu.Unlock()
 		closeTerminalConnection(conn)
 	}()
@@ -229,6 +249,7 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 		if err := conn.SetReadDeadline(time.Now().Add(terminalIdleTimeout)); err != nil {
 			return
 		}
+
 		kind, data, readErr := conn.ReadMessage()
 
 		if readErr != nil {
@@ -240,8 +261,10 @@ func (a *API) virtualMachineTerminal(w http.ResponseWriter, r *http.Request) {
 			if _, err := terminal.Stdin.Write(data); err != nil {
 				return
 			}
+
 			continue
 		}
+
 		var control terminalControl
 
 		if json.Unmarshal(data, &control) != nil {

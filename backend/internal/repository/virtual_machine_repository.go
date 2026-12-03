@@ -17,6 +17,10 @@ func (r *VirtualMachineRepository) Get(ctx context.Context, id string) (map[stri
 	return r.database.Get(ctx, "virtual-machines", id)
 }
 
+func (r *VirtualMachineRepository) SSHCredentials(ctx context.Context, id string) (string, string, string, error) {
+	return r.database.VMCredentials(ctx, id)
+}
+
 func (r *VirtualMachineRepository) UpdateStatus(ctx context.Context, id, status, lastError string, checkedAt any) error {
 	_, err := r.database.Save(ctx, "virtual-machines", id, map[string]any{
 		"status":          status,

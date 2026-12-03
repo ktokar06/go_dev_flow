@@ -11,19 +11,37 @@ const ACTIONS = [
 	["health", "Проверить", "health_command", HeartPulse],
 ];
 
-export default function VmControls({ vm }) {
+export default function VmControls({ vm, onChange, actions }) {
 	const [busy, setBusy] = useState("");
-	const run = async action => {
+	const run = async (action) => {
 		if (busy) return;
 		setBusy(action);
 		try {
-			const data = await api.fetch(`/api/virtual-machines/${vm.id}/${action}`, { method: "POST" });
+			const data = await api.fetch(
+				`/api/virtual-machines/${vm.id}/${action}`,
+				{ method: "POST" },
+			);
 			toast.success(`${vm.name}: ${data.output || "команда выполнена"}`);
+			await onChange?.();
 		} catch (error) {
 			toast.error(`${vm.name}: ${error.message}`);
-		} finally { setBusy(""); }
+		} finally {
+			setBusy("");
+		}
 	};
-	return ACTIONS.filter(([, , field]) => vm.host === "vm-qemu" || vm[field]).map(([action, label, , Icon]) => (
-		<ActionButton key={action} variant="outline" disabled={!!busy} onClick={() => run(action)}><Icon aria-hidden="true" />{busy === action ? "Выполняется…" : label}</ActionButton>
+	return ACTIONS.filter(
+		([action, , field]) =>
+			(!actions || actions.includes(action)) &&
+			(vm.host === "vm-qemu" || vm[field]),
+	).map(([action, label, , Icon]) => (
+		<ActionButton
+			key={action}
+			variant="outline"
+			disabled={!!busy}
+			onClick={() => run(action)}
+		>
+			<Icon aria-hidden="true" />
+			{busy === action ? "Выполняется…" : label}
+		</ActionButton>
 	));
 }

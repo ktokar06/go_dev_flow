@@ -9,6 +9,7 @@ import (
 	"godevflow/backend/internal/dto"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"strings"
@@ -30,6 +31,7 @@ func (b *limitedOutput) Write(p []byte) (int, error) {
 		if len(p) > remaining {
 			p = p[:remaining]
 		}
+
 		b.data = append(b.data, p...)
 	}
 
@@ -80,17 +82,27 @@ func (s *VirtualMachineService) Execute(ctx context.Context, id, action, input s
 	if err != nil {
 		return dto.VirtualMachineActionResponse{}, ErrVMNotFound
 	}
+
 	host, _ := vm["host"].(string)
-	username, _ := vm["username"].(string)
-	authType, _ := vm["auth_type"].(string)
 
 	if host == "vm-qemu" && (action == "start" || action == "stop" || action == "restart" || action == "health") {
 		return s.executeQemu(ctx, id, vm, action)
 	}
 
-	if host == "" || username == "" || (authType != "agent" && authType != "private_key") {
+	if host == "vm-qemu" {
 		return dto.VirtualMachineActionResponse{}, ErrVMConfiguration
 	}
+	username, _ := vm["username"].(string)
+	authType, _ := vm["auth_type"].(string)
+	return s.executeSSH(ctx, id, action, input, vm, host, username, authType)
+}
+
+func (s *VirtualMachineService) executeSSH(ctx context.Context, id, action, input string, vm map[string]any, host, username, authType string) (dto.VirtualMachineActionResponse, error) {
+
+	if host == "" || username == "" || (authType != "password" && authType != "private_key") {
+		return dto.VirtualMachineActionResponse{}, ErrVMConfiguration
+	}
+
 	var command string
 
 	switch action {
@@ -113,26 +125,30 @@ func (s *VirtualMachineService) Execute(ctx context.Context, id, action, input s
 	if command == "" {
 		return dto.VirtualMachineActionResponse{}, fmt.Errorf("%w: команда %s не задана", ErrVMConfiguration, action)
 	}
-	port := 22
 
-	if value, ok := vm["port"].(float64); ok {
-		port = int(value)
-	}
-	args := []string{"-F", "/dev/null", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=yes", "-o", "UserKnownHostsFile=/home/app/.ssh/known_hosts", "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=2"}
-
-	if authType == "private_key" {
-		args = append(args, "-o", "IdentitiesOnly=yes", "-i", "/home/app/.ssh/id_ed25519")
-	}
-	args = append(args, "-p", fmt.Sprint(port), "-l", username, "--", host, command)
 	commandContext, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	output, runErr := s.runner.Run(commandContext, "ssh", args...)
-	text := strings.TrimSpace(string(output))
+	client, stop, err := s.dialVMSSH(commandContext, id, vm)
+	if err != nil {
+		return dto.VirtualMachineActionResponse{}, err
+	}
+	defer stop()
+	defer client.Close()
+	session, err := client.NewSession()
+	if err != nil {
+		return dto.VirtualMachineActionResponse{}, err
+	}
+	defer session.Close()
+	output := &limitedOutput{}
+	session.Stdout, session.Stderr = output, output
+	runErr := session.Run(command)
+	text := strings.TrimSpace(string(output.data))
 	status, _ := vm["status"].(string)
 
 	if status == "" {
 		status = "unknown"
 	}
+
 	lastError := ""
 
 	if runErr != nil {
@@ -145,6 +161,7 @@ func (s *VirtualMachineService) Execute(ctx context.Context, id, action, input s
 		if commandContext.Err() != nil {
 			lastError = "SSH: превышен лимит выполнения 30 секунд. " + lastError
 		}
+
 		status = "failed"
 	} else {
 		switch action {
@@ -156,6 +173,7 @@ func (s *VirtualMachineService) Execute(ctx context.Context, id, action, input s
 			status = "unknown"
 		}
 	}
+
 	result := dto.VirtualMachineActionResponse{Status: status, Output: text, Message: lastError}
 
 	if err := s.repository.UpdateStatus(ctx, id, status, lastError, time.Now()); err != nil {
@@ -175,33 +193,40 @@ func (s *VirtualMachineService) executeQemu(ctx context.Context, id string, vm m
 	if controlURL == "" {
 		controlURL = "http://vm-qemu:6090"
 	}
+
 	controlToken := os.Getenv("QEMU_CONTROL_TOKEN")
+
 	if controlToken == "" {
 		return dto.VirtualMachineActionResponse{}, errors.New("QEMU control token is not configured")
 	}
 
 	if action == "health" {
-		request, err := http.NewRequestWithContext(ctx, http.MethodGet, controlURL+"/status", nil)
+		query := url.Values{"vm_id": {id}, "workspace_id": {fmt.Sprint(vm["workspace_id"])}}
+		request, err := http.NewRequestWithContext(ctx, http.MethodGet, controlURL+"/status?"+query.Encode(), nil)
 
 		if err != nil {
 			return dto.VirtualMachineActionResponse{}, err
 		}
+
 		request.Header.Set("Authorization", "Bearer "+controlToken)
 		response, err := s.client.Do(request)
 
 		if err != nil {
 			return dto.VirtualMachineActionResponse{}, fmt.Errorf("QEMU недоступен: %w", err)
 		}
+
 		defer closeBody(response)
 
 		if response.StatusCode != http.StatusOK {
 			return dto.VirtualMachineActionResponse{}, fmt.Errorf("QEMU вернул HTTP %d", response.StatusCode)
 		}
+
 		body, err := io.ReadAll(io.LimitReader(response.Body, qemuResponseLimit+1))
 
 		if err != nil || len(body) > qemuResponseLimit {
 			return dto.VirtualMachineActionResponse{}, errors.New("недопустимый размер ответа QEMU")
 		}
+
 		var result qemuStatus
 
 		if err := json.Unmarshal(body, &result); err != nil {
@@ -211,28 +236,33 @@ func (s *VirtualMachineService) executeQemu(ctx context.Context, id string, vm m
 		if result.Running == nil {
 			return dto.VirtualMachineActionResponse{}, errors.New("ответ QEMU не содержит running")
 		}
+
 		status := "stopped"
 
 		if *result.Running {
 			status = "running"
 		}
+
 		if err := s.repository.UpdateStatus(ctx, id, status, "", time.Now()); err != nil {
 			return dto.VirtualMachineActionResponse{}, fmt.Errorf("состояние QEMU не сохранено: %w", err)
 		}
 
 		return dto.VirtualMachineActionResponse{Status: status, Output: "QEMU работает: " + fmt.Sprint(*result.Running)}, nil
 	}
-	payload := map[string]any{"action": action, "config": map[string]any{"cpu_cores": vm["cpu_cores"], "memory_mb": vm["memory_mb"], "disk_gb": vm["disk_gb"], "iso_url": vm["iso_url"], "display": vm["display"], "acceleration": vm["acceleration"], "boot_from": vm["boot_from"]}}
+
+	payload := map[string]any{"action": action, "vm_id": id, "workspace_id": vm["workspace_id"], "config": map[string]any{"cpu_cores": vm["cpu_cores"], "memory_mb": vm["memory_mb"], "disk_gb": vm["disk_gb"], "iso_url": vm["iso_url"], "display": vm["display"], "acceleration": vm["acceleration"], "boot_from": vm["boot_from"]}}
 	body, err := json.Marshal(payload)
 
 	if err != nil {
 		return dto.VirtualMachineActionResponse{}, err
 	}
+
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, controlURL+"/control", bytes.NewReader(body))
 
 	if err != nil {
 		return dto.VirtualMachineActionResponse{}, err
 	}
+
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", "Bearer "+controlToken)
 	response, err := s.client.Do(request)
@@ -240,16 +270,39 @@ func (s *VirtualMachineService) executeQemu(ctx context.Context, id string, vm m
 	if err != nil {
 		return dto.VirtualMachineActionResponse{}, fmt.Errorf("QEMU недоступен: %w", err)
 	}
+
 	defer closeBody(response)
 
-	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
-		return dto.VirtualMachineActionResponse{}, fmt.Errorf("QEMU вернул HTTP %d", response.StatusCode)
+	responseBody, err := io.ReadAll(io.LimitReader(response.Body, qemuResponseLimit+1))
+
+	if err != nil || len(responseBody) > qemuResponseLimit {
+		return dto.VirtualMachineActionResponse{}, errors.New("недопустимый размер ответа QEMU")
 	}
+
+	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+		var failure struct {
+			Error string `json:"error"`
+		}
+		_ = json.Unmarshal(responseBody, &failure)
+		return dto.VirtualMachineActionResponse{}, fmt.Errorf("QEMU вернул HTTP %d: %s", response.StatusCode, failure.Error)
+	}
+
+	var result qemuStatus
+
+	if err := json.Unmarshal(responseBody, &result); err != nil || result.Running == nil {
+		return dto.VirtualMachineActionResponse{}, errors.New("QEMU не подтвердил состояние машины")
+	}
+
+	if *result.Running != (action != "stop") {
+		return dto.VirtualMachineActionResponse{}, errors.New("QEMU не достиг запрошенного состояния")
+	}
+
 	status := "running"
 
 	if action == "stop" {
 		status = "stopped"
 	}
+
 	if err := s.repository.UpdateStatus(ctx, id, status, "", time.Now()); err != nil {
 		return dto.VirtualMachineActionResponse{}, fmt.Errorf("состояние QEMU не сохранено: %w", err)
 	}
